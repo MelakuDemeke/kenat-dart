@@ -1,3 +1,7 @@
+## 2.0.3
+
+* Fixed Genna (Ethiopian Christmas) being a day late in the year after an Ethiopian leap year. Genna is always on January 7, so in those years it falls on Tahsas 28, not Tahsas 29 (e.g. 2016 E.C.: January 7, 2024).
+
 ## 2.0.2
 
 * Docs: new README banner.
