@@ -1,6 +1,7 @@
 import 'package:test/test.dart';
 
 import 'package:kenat/src/holidays.dart';
+import 'package:kenat/src/conversions.dart';
 import 'package:kenat/src/bahire_hasab.dart';
 import 'package:kenat/src/errors/error_handler.dart';
 
@@ -156,6 +157,37 @@ void main() {
         final holiday = getHoliday('eidAdha', 2016);
         expect(holiday, isNotNull);
         expect(holiday!['ethiopian'], {'year': 2016, 'month': 10, 'day': 10});
+      });
+    });
+
+    group('Genna (Ethiopian Christmas)', () {
+      test('is on Tahsas 29 (January 7) in most years', () {
+        final genna = getHoliday('gena', 2015)!;
+        expect(genna['ethiopian'], {'year': 2015, 'month': 4, 'day': 29});
+        expect(toGC(2015, 4, 29), {'year': 2023, 'month': 1, 'day': 7});
+      });
+
+      test('is on Tahsas 28 (January 7) in the year after a leap year', () {
+        // 2015 E.C. has Pagume 6, so 2016 starts on September 12 and
+        // Tahsas 29, 2016 is January 8, 2024. Genna was on January 7, 2024.
+        final genna = getHoliday('gena', 2016)!;
+        expect(genna['ethiopian'], {'year': 2016, 'month': 4, 'day': 28});
+        expect(toGC(2016, 4, 28), {'year': 2024, 'month': 1, 'day': 7});
+      });
+
+      test('always falls on January 7 for 1900-2099', () {
+        for (var year = 1893; year <= 2091; year++) {
+          final e = getHoliday('gena', year)!['ethiopian'] as Map;
+          expect(toGC(year, e['month'] as int, e['day'] as int),
+              {'year': year + 8, 'month': 1, 'day': 7},
+              reason: 'Genna $year');
+        }
+      });
+
+      test('is listed under Tahsas 28 by getHolidaysInMonth in 2016', () {
+        final genna =
+            getHolidaysInMonth(2016, 4).firstWhere((h) => h['key'] == 'gena');
+        expect(genna['ethiopian']['day'], 28);
       });
     });
   });
