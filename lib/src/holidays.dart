@@ -241,6 +241,16 @@ class HolidayCalculator {
   }
 
   /// Gets a specific holiday for a given year
+  /// Genna stays on Julian December 25 (Gregorian January 7). After a leap
+  /// year (Pagume 6), the new year starts a day later, so Genna moves to
+  /// Tahsas 28.
+  static int _fixedHolidayDay(String holidayKey, int ethYear, int day) {
+    if (holidayKey == 'gena' && isEthiopianLeapYear(ethYear - 1)) {
+      return day - 1;
+    }
+    return day;
+  }
+
   static Map<String, dynamic>? getHoliday(
     String holidayKey,
     dynamic ethYear, [
@@ -271,7 +281,7 @@ class HolidayCalculator {
         'ethiopian': {
           'year': intYear,
           'month': rules['month'],
-          'day': rules['day'],
+          'day': _fixedHolidayDay(holidayKey, intYear, rules['day'] as int),
         },
       };
     }
