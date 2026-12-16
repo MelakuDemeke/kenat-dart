@@ -908,7 +908,7 @@ class Kenat {
 
     if (which == 'prev') {
       final past = candidates.where((c) => dist(c) <= 0).toList()
-        ..sort((a, b) => dist(b).abs() - dist(a).abs());
+        ..sort((a, b) => dist(a).abs() - dist(b).abs());
       return past.isNotEmpty ? past.first : sorted.first;
     }
 
