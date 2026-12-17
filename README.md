@@ -231,7 +231,9 @@ final yearHolidays = getHolidaysForYear(2016);
 
 **Holiday keys:** `enkutatash`, `meskel`, `gena`, `timket`, `adwa`, `labour`, `patriots`, `martyrsDay`, `beherbehereseb`, `nineveh`, `abiyTsome`, `debreZeit`, `hosanna`, `siklet`, `fasika`, `rikbeKahnat`, `erget`, `paraclete`, `tsomeHawaryat`, `tsomeDihnet`, `eidFitr`, `eidAdha`, `moulid`
 
-**Holiday tags:** `public`, `state`, `religious`, `christian`, `orthodox`, `muslim`, `cultural`
+**Holiday tags:** `public`, `state`, `religious`, `christian`, `orthodox`, `muslim`, `cultural`, `memorial`
+
+`public` returns the 12 days off set by Proclamation No. 1334/2024. Martyrs' Day and Nations, Nationalities and Peoples' Day are tagged `memorial` (commemorated, not a day off).
 
 ---
 

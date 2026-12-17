@@ -191,4 +191,23 @@ void main() {
       });
     });
   });
+
+  group('public holiday tags', () {
+    // Proclamation No. 1334/2024: 12 public holidays (days off); Martyrs' Day and Nations, Nationalities and Peoples' Day are memorial days only.
+    test('the public filter returns exactly the 12 legal days off', () {
+      final keys = getHolidaysForYear(2018, {'filter': 'public'})
+          .map((h) => h['key'] as String)
+          .toList()
+        ..sort();
+      expect(keys, equals(['enkutatash', 'meskel', 'gena', 'timket', 'adwa', 'labour', 'patriots', 'siklet', 'fasika', 'eidFitr', 'eidAdha', 'moulid']..sort()));
+    });
+
+    test('memorial days are not public', () {
+      final keys = getHolidaysForYear(2018, {'filter': 'memorial'})
+          .map((h) => h['key'] as String)
+          .toList()
+        ..sort();
+      expect(keys, equals(['beherbehereseb', 'martyrsDay']));
+    });
+  });
 }

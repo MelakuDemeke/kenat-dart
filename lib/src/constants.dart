@@ -84,6 +84,9 @@ class HolidayTags {
   static const String muslim = "muslim";
   static const String state = "state";
   static const String cultural = "cultural";
+
+  /// Commemorated nationally but not a day off (Proclamation No. 1334/2024).
+  static const String memorial = "memorial";
   static const String other = "other";
 }
 

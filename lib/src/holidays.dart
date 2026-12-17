@@ -30,7 +30,7 @@ class FixedHolidays {
     'beherbehereseb': {
       'month': 3,
       'day': 29,
-      'tags': [HolidayTags.public, HolidayTags.state],
+      'tags': [HolidayTags.state, HolidayTags.memorial],
     },
     'gena': {
       'month': 4,
@@ -53,7 +53,7 @@ class FixedHolidays {
     'martyrsDay': {
       'month': 6,
       'day': 12,
-      'tags': [HolidayTags.public, HolidayTags.state],
+      'tags': [HolidayTags.state, HolidayTags.memorial],
     },
     'adwa': {
       'month': 6,
