@@ -1,3 +1,13 @@
+## Unreleased
+
+* Islamic holidays (Eid al-Fitr, Eid al-Adha, Moulid) now use the dates Ethiopia actually observed for 2018-2025 (new `ConfirmedIslamicHolidays` table) instead of the tabular calculation, which could be a day off (e.g. Eid al-Adha 2016 E.C. is Sene 9 / June 16, 2024, not Sene 10). Dates in other years are still calculated and carry the new `HolidayTags.estimated` tag. This applies to `getHoliday`, `getHolidaysInMonth`, `getHolidaysForYear`, `isHoliday` and `distanceToHoliday`.
+* Ramadan (`FastingKeys.ramadan`) now ends the day before the observed Eid al-Fitr when that date is known (2016 E.C.: Megabit 2 to Miazia 1).
+* Added the Downfall of the Derg holiday (`dergDownfall`, Ginbot 20 / May 28). It was a public holiday from 1992 until Proclamation No. 1334/2024, so it is only returned for Ethiopian years 1984-2016.
+* The weekly Wednesday/Friday fast (`isTsomeDihnetFastDay`) is no longer kept on Genna or Timket. Added `FastingKeys.gahad`: when Timket falls on a Wednesday or Friday, its eve (Tir 10) is a fast day.
+* The Tsome Nebiyat description now says the fast ends on the eve of Genna (Tahsas 28, or Tahsas 27 in the year after a leap year).
+* `toEC` is no longer limited to 1900-2100: it accepts any valid Gregorian date from the start of the Ethiopian era onward (e.g. `toEC(1800, 1, 1)` is Tahsas 24, 1792). Invalid dates and dates before the era still throw `InvalidGregorianDateError`.
+* Added `test/fixtures/reference-data.json`, expected values shared by every Kenat port, and a test that checks this port against it.
+
 ## 2.0.5
 
 * Fixed the Great Lent (Abiy Tsome) fasting period ending on Siklet (Good Friday), which made it 54 days. It now runs through the Saturday before Fasika, the full 55 days (e.g. 2016 E.C.: Megabit 2 to Miazia 26).

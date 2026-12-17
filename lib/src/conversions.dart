@@ -85,7 +85,8 @@ class Conversions {
   ///
   /// Returns a map with year, month, and day keys.
   /// Throws [InvalidInputTypeError] If any input is not a number.
-  /// Throws [InvalidGregorianDateError] If the input date is invalid or out of supported range.
+  /// Throws [InvalidGregorianDateError] If the input date is invalid or falls
+  /// before the start of the Ethiopian era.
   static Map<String, int> toEC(int gYear, int gMonth, int gDay) {
     // 1. Validate input types first
     _validateNumericInputs('toEC', {
@@ -94,7 +95,9 @@ class Conversions {
       'gDay': gDay,
     });
 
-    // 2. Validate date range and validity
+    // 2. Validate the date. Any valid Gregorian date works: the Ethiopian
+    //    calendar is counted from a fixed anchor, so there is no 1900-2100
+    //    limit. Dates before the Ethiopian era (year 1) are rejected below.
     bool isValidDate(int y, int m, int d) {
       try {
         final date = DateTime.utc(y, m, d);
@@ -104,17 +107,7 @@ class Conversions {
       }
     }
 
-    try {
-      final inputDate = DateTime.utc(gYear, gMonth, gDay);
-      final minDate = DateTime.utc(1900, 1, 1);
-      final maxDate = DateTime.utc(2100, 12, 31);
-
-      if (!isValidDate(gYear, gMonth, gDay) ||
-          inputDate.isBefore(minDate) ||
-          inputDate.isAfter(maxDate)) {
-        throw InvalidGregorianDateError(gYear, gMonth, gDay);
-      }
-    } catch (e) {
+    if (!isValidDate(gYear, gMonth, gDay)) {
       throw InvalidGregorianDateError(gYear, gMonth, gDay);
     }
 
@@ -148,6 +141,11 @@ class Conversions {
     final ethYear = 1964 + fourYearCycles * 4 + remainingYears;
     final month = remainingMonths + 1;
     final day = remainingDays + 1;
+
+    if (ethYear < 1) {
+      // Before the start of the Ethiopian era.
+      throw InvalidGregorianDateError(gYear, gMonth, gDay);
+    }
 
     return {'year': ethYear, 'month': month, 'day': day};
   }

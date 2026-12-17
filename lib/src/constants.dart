@@ -87,6 +87,10 @@ class HolidayTags {
 
   /// Commemorated nationally but not a day off (Proclamation No. 1334/2024).
   static const String memorial = "memorial";
+
+  /// A calculated date (tabular Islamic calendar) that has not been confirmed
+  /// against the date Ethiopia actually observed; it may be off by a day.
+  static const String estimated = "estimated";
   static const String other = "other";
 }
 
@@ -200,6 +204,16 @@ class Holidays {
       'amharic': 'የጣሊያን ወረራን የተቋቋሙ ኢትዮጵያውያን አርበኞችን ድል ያስባል።',
       'english':
           'Honors Ethiopian resistance fighters who defeated Italian occupation.',
+    },
+  );
+
+  static const dergDownfall = HolidayInfo(
+    key: 'dergDownfall',
+    name: {'amharic': 'ደርግ የወደቀበት ቀን', 'english': 'Downfall of the Derg'},
+    description: {
+      'amharic': 'የደርግ መንግሥት ግንቦት 20 ቀን 1983 ዓ.ም. መውደቁን ያስታውሳል።',
+      'english':
+          'Marks the fall of the Derg regime on May 28, 1991. A public holiday until Proclamation No. 1334/2024.',
     },
   );
 
@@ -322,7 +336,8 @@ class Holidays {
     key: 'eidAdha',
     name: {'amharic': 'ዒድ አል አድሐ', 'english': 'Eid al-Adha'},
     description: {
-      'amharic': 'ኢድ አል-አድሃ (የአረፋ በዓል) ከታላቁ የሐጅ ጉዞ ማጠናቀቂያ በኋላ የሚከበርና ነቢዩ ኢብራሂም (አብርሃም) ልጃቸውን እስማኤልን ለመሰዋት ያሳዩትን ታማኝነት እና ተገዢነት የሚዘከርበት ትልቅ የእስልምና በዓል ነው።',
+      'amharic':
+          'ኢድ አል-አድሃ (የአረፋ በዓል) ከታላቁ የሐጅ ጉዞ ማጠናቀቂያ በኋላ የሚከበርና ነቢዩ ኢብራሂም (አብርሃም) ልጃቸውን እስማኤልን ለመሰዋት ያሳዩትን ታማኝነት እና ተገዢነት የሚዘከርበት ትልቅ የእስልምና በዓል ነው።',
       'english':
           "Commemorates Abraham's willingness to sacrifice his son as an act of obedience to God.",
     },
@@ -357,6 +372,7 @@ class Holidays {
     'adwa',
     'labour',
     'patriots',
+    'dergDownfall',
     'nineveh',
     'abiyTsome',
     'debreZeit',
@@ -398,6 +414,11 @@ class Holidays {
         return {'name': labour.name, 'description': labour.description};
       case 'patriots':
         return {'name': patriots.name, 'description': patriots.description};
+      case 'dergDownfall':
+        return {
+          'name': dergDownfall.name,
+          'description': dergDownfall.description,
+        };
       case 'nineveh':
         return {'name': nineveh.name, 'description': nineveh.description};
       case 'abiyTsome':
@@ -525,6 +546,7 @@ class FastingKeys {
   static const String filseta = 'FILSETA';
   static const String ramadan = 'RAMADAN';
   static const String tsomeDihenet = 'TSOME_DIHENET';
+  static const String gahad = 'GAHAD';
 }
 
 /// Fasting information with names and descriptions
@@ -586,8 +608,9 @@ class Fasting {
       'english': 'Fast of the Prophets (Tsome Nebiyat)',
     },
     description: {
-      'amharic': 'ከህዳር 15 እስከ ታሕሳስ 28 ድረስ የሚጠብቅ የቋሚ ጾም ነው።',
-      'english': 'A fixed fast observed from Hidar 15 to Tahsas 28.',
+      'amharic': 'ከህዳር 15 እስከ ገና ዋዜማ (ታሕሳስ 28) ድረስ የሚጠበቅ የቋሚ ጾም ነው።',
+      'english':
+          'A fixed fast observed from Hidar 15 to the eve of Genna (Tahsas 28, or Tahsas 27 in the year after a leap year).',
     },
     tags: [HolidayTags.religious, HolidayTags.christian],
   );
@@ -621,6 +644,17 @@ class Fasting {
     description: {
       'amharic': 'በየሳምንቱ ረቡዕ እና ዓርብ የሚጾም የድኅነት ጾም ነው።',
       'english': 'The Fast of Salvation, observed on Wednesdays and Fridays.',
+    },
+    tags: [HolidayTags.religious, HolidayTags.christian],
+  );
+
+  static const gahad = FastingInfo(
+    key: 'GAHAD',
+    name: {'amharic': 'ገሀድ', 'english': 'Gahad (Eve of Timket)'},
+    description: {
+      'amharic': 'ጥምቀት ረቡዕ ወይም ዓርብ ሲውል የሳምንቱ ጾም ወደ ዋዜማው (ጥር 10) ይዛወራል።',
+      'english':
+          'When Timket falls on a Wednesday or Friday, the weekly fast moves to its eve (Tir 10).',
     },
     tags: [HolidayTags.religious, HolidayTags.christian],
   );
@@ -670,8 +704,62 @@ class Fasting {
           'description': tsomeDihenet.description,
           'tags': tsomeDihenet.tags,
         };
+      case 'GAHAD':
+        return {
+          'name': gahad.name,
+          'description': gahad.description,
+          'tags': gahad.tags,
+        };
       default:
         return null;
     }
   }
+}
+
+/// Islamic holiday dates Ethiopia actually observed, as Gregorian
+/// `[year, month, day]`.
+///
+/// They replace the tabular calculation, which can be a day off because the
+/// real date depends on moon sighting. Source: python-holidays' confirmed
+/// Ethiopian dates (2018-2025), cross-checked with published Ethiopian holiday
+/// lists. Islamic holidays in other years are tagged [HolidayTags.estimated].
+class ConfirmedIslamicHolidays {
+  static const Map<String, List<List<int>>> dates = {
+    'eidFitr': [
+      [2018, 6, 15],
+      [2019, 6, 4],
+      [2020, 5, 24],
+      [2021, 5, 13],
+      [2022, 5, 2],
+      [2023, 4, 21],
+      [2024, 4, 10],
+      [2025, 3, 30],
+    ],
+    'eidAdha': [
+      [2018, 8, 22],
+      [2019, 8, 11],
+      [2020, 7, 31],
+      [2021, 7, 20],
+      [2022, 7, 9],
+      [2023, 6, 28],
+      [2024, 6, 16],
+      [2025, 6, 6],
+    ],
+    'moulid': [
+      [2018, 11, 21],
+      [2019, 11, 10],
+      [2020, 10, 29],
+      [2021, 10, 18],
+      [2022, 10, 8],
+      [2023, 9, 27],
+      [2024, 9, 15],
+      [2025, 9, 5],
+    ],
+  };
+
+  /// The confirmed dates for [holidayKey] as UTC [DateTime]s (empty if none).
+  static List<DateTime> forKey(String holidayKey) => [
+    for (final d in dates[holidayKey] ?? const <List<int>>[])
+      DateTime.utc(d[0], d[1], d[2]),
+  ];
 }

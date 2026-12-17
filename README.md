@@ -16,7 +16,7 @@
 - 📅 **Date Arithmetic** — Add/subtract days, months, and years; compute differences
 - 📏 **Distance API** — Human-friendly "distance to date/holiday" breakdowns and strings
 - 🕌🕍 **Holidays** — Fixed public holidays, movable Christian feasts, and Islamic holidays (Eid, Moulid)
-- 🙏 **Fasting Periods** — Abiy Tsome, Nineveh, Filseta, Tsome Hawaryat, Tsome Dihenet, Ramadan
+- 🙏 **Fasting Periods** — Abiy Tsome, Nineveh, Filseta, Tsome Hawaryat, Tsome Nebiyat, Tsome Dihenet, Gahad, Ramadan
 - 📖 **Bahire Hasab** — Full Ethiopian ecclesiastical computation system for movable feasts
 - ⏰ **Ethiopian Time** — 12-hour day/night period system with Gregorian conversion
 - 🔢 **Geez Numerals** — Convert Arabic ↔ Ethiopic (Geez) numerals
@@ -229,11 +229,29 @@ final islamicOnly   = getHolidaysInMonth(2016, 1, {'filter': 'muslim'});
 final yearHolidays = getHolidaysForYear(2016);
 ```
 
-**Holiday keys:** `enkutatash`, `meskel`, `gena`, `timket`, `adwa`, `labour`, `patriots`, `martyrsDay`, `beherbehereseb`, `nineveh`, `abiyTsome`, `debreZeit`, `hosanna`, `siklet`, `fasika`, `rikbeKahnat`, `erget`, `paraclete`, `tsomeHawaryat`, `tsomeDihnet`, `eidFitr`, `eidAdha`, `moulid`
+**Holiday keys:** `enkutatash`, `meskel`, `gena`, `timket`, `adwa`, `labour`, `patriots`, `dergDownfall`, `martyrsDay`, `beherbehereseb`, `nineveh`, `abiyTsome`, `debreZeit`, `hosanna`, `siklet`, `fasika`, `rikbeKahnat`, `erget`, `paraclete`, `tsomeHawaryat`, `tsomeDihnet`, `eidFitr`, `eidAdha`, `moulid`
 
-**Holiday tags:** `public`, `state`, `religious`, `christian`, `orthodox`, `muslim`, `cultural`, `memorial`
+**Holiday tags:** `public`, `state`, `religious`, `christian`, `orthodox`, `muslim`, `cultural`, `memorial`, `estimated`
 
 `public` returns the 12 days off set by Proclamation No. 1334/2024. Martyrs' Day and Nations, Nationalities and Peoples' Day are tagged `memorial` (commemorated, not a day off).
+
+#### Islamic Holidays
+
+Eid al-Fitr, Eid al-Adha and Moulid use the dates Ethiopia actually observed for
+2018-2025 (Gregorian, see `ConfirmedIslamicHolidays`). Other years are calculated
+with the tabular Islamic calendar and tagged `HolidayTags.estimated`, because the
+real date depends on moon sighting and can differ by a day.
+
+```dart
+getHoliday('eidAdha', 2016)!['ethiopian']; // {year: 2016, month: 10, day: 9} (June 16, 2024)
+getHoliday('eidFitr', 2022)!['tags'];      // [public, religious, muslim, estimated]
+```
+
+#### Holidays That Changed Over Time
+
+Downfall of the Derg (Ginbot 20, May 28) was a public holiday from 1992 until
+Proclamation No. 1334/2024, so `getHoliday('dergDownfall', year)` returns it only
+for Ethiopian years 1984-2016 (and it is left out of month/year lists otherwise).
 
 ---
 
@@ -265,18 +283,30 @@ final fasika = getMovableHoliday('fasika', 2016);
 ```dart
 import 'package:kenat/kenat.dart';
 
-// Get start and end dates of a fasting period
+// Get start and end dates of a fasting period (Great Lent: 55 days, through
+// the Saturday before Fasika)
 final period = getFastingPeriod(FastingKeys.abiyTsome, 2016);
-// {start: {year:2016, month:6, day:4}, end: {year:2016, month:8, day:26}}
+// {start: {year: 2016, month: 7, day: 2}, end: {year: 2016, month: 8, day: 26}}
 
 // Get full fasting info with name and description
 final info = getFastingInfo(FastingKeys.filseta, 2016, {'lang': 'english'});
-// {key: 'filseta', name: 'Filseta', description: '...', tags: [...], period: {...}}
+// {key: 'FILSETA', name: 'Filseta', description: '...', tags: [...], period: {...}}
 
-// Check if a date is an Orthodox weekly fast day (Wed/Fri, excluding post-Easter period)
-final isfast = isTsomeDihnetFastDay({'year': 2016, 'month': 1, 'day': 5});
-// true or false
+// Days of a fast that fall in a given month (Nineveh 2016 is Yekatit 18-20)
+final days = getFastingDays(FastingKeys.nineveh, 2016, 6); // [18, 19, 20]
+
+// Weekly Wednesday/Friday fast. Not kept in the 50 days after Fasika, or on
+// Genna and Timket when they fall on a Wednesday or Friday.
+isTsomeDihnetFastDay({'year': 2016, 'month': 1, 'day': 2}); // true (a Wednesday)
+isTsomeDihnetFastDay({'year': 2016, 'month': 1, 'day': 5}); // false (a Saturday)
+
+// Gahad: when Timket falls on a Wednesday or Friday, its eve (Tir 10) is a fast.
+getFastingPeriod(FastingKeys.gahad, 2014); // {start: {year: 2014, month: 5, day: 10}, end: {...same}}
+getFastingPeriod(FastingKeys.gahad, 2016); // null
 ```
+
+Ramadan ends the day before Eid al-Fitr; when Ethiopia's observed Eid date is
+known, the end follows it (2016: Megabit 2 to Miazia 1).
 
 **Fasting keys (via `FastingKeys` class):**
 
@@ -288,6 +318,7 @@ final isfast = isTsomeDihnetFastDay({'year': 2016, 'month': 1, 'day': 5});
 | `FastingKeys.filseta` | Fast of the Assumption (Nehase 1–14) |
 | `FastingKeys.tsomeHawaryat` | Fast of the Apostles |
 | `FastingKeys.tsomeDihenet` | Weekly fasting (Wed & Fri) |
+| `FastingKeys.gahad` | Gahad, the eve of Timket (Tir 10) when Timket is on a Wed or Fri |
 | `FastingKeys.ramadan` | Islamic Ramadan |
 
 ---
@@ -423,6 +454,9 @@ All major operations are also available as top-level functions for convenience:
 // Conversions
 toEC(2024, 5, 23);  // Ethiopian: {year: 2016, month: 9, day: 15}
 toGC(2016, 9, 15);  // Gregorian: {year: 2024, month: 5, day: 23}
+// toEC accepts any Gregorian date from the start of the Ethiopian era onward
+// (not only 1900-2100); invalid or earlier dates throw InvalidGregorianDateError.
+toEC(1800, 1, 1);   // {year: 1792, month: 4, day: 24}
 
 // Date arithmetic
 addDays({'year': 2016, 'month': 1, 'day': 1}, 10);
