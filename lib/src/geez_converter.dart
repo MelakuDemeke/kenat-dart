@@ -123,34 +123,39 @@ class GeezConverter {
     reverseMap[GeezSymbols.hundred] = 100;
     reverseMap[GeezSymbols.tenThousand] = 10000;
 
-    int total = 0;
-    int currentNumber = 0;
-
     for (final char in geezStr.split('')) {
-      final value = reverseMap[char];
-
-      if (value == null) {
+      if (reverseMap[char] == null) {
         throw GeezConverterError("Unknown Ge'ez numeral: $char");
-      }
-
-      if (value == 100 || value == 10000) {
-        // If currentNumber is 0, it implies a standalone ፻ or ፼, so treat it as 1 * multiplier.
-        currentNumber = (currentNumber == 0 ? 1 : currentNumber) * value;
-
-        // ፼ acts as a separator for large numbers. Add the completed segment to the total.
-        if (value == 10000) {
-          total += currentNumber;
-          currentNumber = 0;
-        }
-      } else {
-        // Add simple digit values (1-99)
-        currentNumber += value;
       }
     }
 
-    // Add any remaining part (for numbers that don't end in ፼)
-    total += currentNumber;
-    return total;
+    // Parses a segment without ፼ (a value below 10000).
+    int parseBelowTenThousand(String segment) {
+      int currentNumber = 0;
+      for (final char in segment.split('')) {
+        final value = reverseMap[char]!;
+        if (value == 100) {
+          // A standalone ፻ means one hundred.
+          currentNumber = (currentNumber == 0 ? 1 : currentNumber) * value;
+        } else {
+          currentNumber += value;
+        }
+      }
+      return currentNumber;
+    }
+
+    // ፼ multiplies everything before it by 10000, so ፼፼ is 10^8. Split at the
+    // last ፼: the part after it is below 10000; the part before it (empty
+    // means 1) is parsed the same way and multiplied.
+    int parse(String segment) {
+      final split = segment.lastIndexOf(GeezSymbols.tenThousand);
+      if (split == -1) return parseBelowTenThousand(segment);
+      final head = segment.substring(0, split);
+      return (head.isEmpty ? 1 : parse(head)) * 10000 +
+          parseBelowTenThousand(segment.substring(split + 1));
+    }
+
+    return parse(geezStr);
   }
 }
 

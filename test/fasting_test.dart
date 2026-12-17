@@ -10,7 +10,7 @@ void main() {
         final period = getFastingPeriod(FastingKeys.abiyTsome, year);
         expect(period, isNotNull);
         expect(period!['start'], equals({'year': 2016, 'month': 7, 'day': 2}));
-        expect(period['end'], equals({'year': 2016, 'month': 8, 'day': 25}));
+        expect(period['end'], equals({'year': 2016, 'month': 8, 'day': 26}));
       });
 
       test('Fast of the Apostles (Tsome Hawaryat) end', () {
@@ -82,7 +82,7 @@ void main() {
       expect((infoEn!['name'] as String).toLowerCase(), contains('great lent'));
       expect(
         infoEn['period']['end'],
-        equals({'year': 2016, 'month': 8, 'day': 25}),
+        equals({'year': 2016, 'month': 8, 'day': 26}),
       );
     });
 
@@ -206,5 +206,21 @@ void main() {
       }
       expect(found, isTrue);
     });
+  });
+
+  group('Abiy Tsome length', () {
+    for (final year in [1893, 1950, 2000, 2016, 2017, 2018, 2050, 2091]) {
+      test('is 55 days and ends the day before Fasika in $year', () {
+        final period = getFastingPeriod(FastingKeys.abiyTsome, year)!;
+        final fasika = Map<String, dynamic>.from(
+            getBahireHasab(year)['movableFeasts']['fasika']['ethiopian']);
+        expect(diffInDays(period['end']!, period['start']!) + 1, 55);
+        expect(addDays(period['end']!, 1), equals(fasika));
+        final end = toGC(period['end']!['year']!, period['end']!['month']!,
+            period['end']!['day']!);
+        expect(DateTime.utc(end['year']!, end['month']!, end['day']!).weekday,
+            DateTime.saturday);
+      });
+    }
   });
 }
