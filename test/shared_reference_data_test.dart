@@ -131,13 +131,70 @@ void main() {
         reason: '$year tsomeHawaryat',
       );
 
-      final gahad = getFastingPeriod(FastingKeys.gahad, y);
-      final expectedGahad = fasts['gahad'] as List?;
+      const lentParts = {
+        FastingKeys.tsomeHirkal: 'tsomeHirkal',
+        FastingKeys.tsomeArba: 'tsomeArba',
+        FastingKeys.himamat: 'himamat',
+      };
+      lentParts.forEach((key, name) {
+        expect(gregPeriod(key), equals(isoList(name)), reason: '$year $name');
+      });
+
+      const fixedFasts = {
+        FastingKeys.filseta: 'filseta',
+        FastingKeys.tsomeTsige: 'tsomeTsige',
+      };
+      fixedFasts.forEach((key, name) {
+        final p = getFastingPeriod(key, y)!;
+        final expected = (fasts[name] as List)
+            .map((d) => ethFromList(d as List))
+            .toList();
+        expect([p['start'], p['end']], equals(expected), reason: '$year $name');
+      });
+
       expect(
-        gahad?['start'],
-        equals(expectedGahad == null ? null : ethFromList(expectedGahad)),
+        getFastingPeriod(FastingKeys.gahad, y)!['start'],
+        equals(ethFromList(fasts['gahad'] as List)),
         reason: '$year gahad',
       );
+      expect(
+        getFastingPeriod(FastingKeys.gahadGenna, y)!['start'],
+        equals(ethFromList(fasts['gahadGenna'] as List)),
+        reason: '$year gahadGenna',
+      );
+    });
+  });
+
+  test('Hijri (Umm al-Qura) dates in both directions', () {
+    for (final c in data['hijri'] as List) {
+      final g = greg(c['gregorian'] as String);
+      final date = DateTime.utc(g['year']!, g['month']!, g['day']!);
+      final h = c['hijri'] as List;
+      final hijri = gregorianToHijriDate(date);
+      expect(
+        [hijri['year'], hijri['month'], hijri['day']],
+        equals(h),
+        reason: '$c',
+      );
+      expect(
+        hijriToGregorianDate(h[0] as int, h[1] as int, h[2] as int),
+        equals(date),
+        reason: '$c',
+      );
+    }
+  });
+
+  test('Ramadan start observance', () {
+    (data['ramadanStarts'] as Map<String, dynamic>).forEach((hijriYear, iso) {
+      final hy = int.parse(hijriYear);
+      if (hy < 1424 || hy > 1495) return;
+      final g = greg(iso as String);
+      final year = toEC(g['year']!, g['month']!, g['day']!)['year']!;
+      final starts = getIslamicObservances(year, null, {'lang': 'english'})
+          .where((o) => o['key'] == 'ramadanStart')
+          .map((o) => o['gregorian'])
+          .toList();
+      expect(starts, contains(equals(g)), reason: hijriYear);
     });
   });
 

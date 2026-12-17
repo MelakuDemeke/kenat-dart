@@ -16,7 +16,8 @@
 - 📅 **Date Arithmetic** — Add/subtract days, months, and years; compute differences
 - 📏 **Distance API** — Human-friendly "distance to date/holiday" breakdowns and strings
 - 🕌🕍 **Holidays** — Fixed public holidays, movable Christian feasts, and Islamic holidays (Eid, Moulid)
-- 🙏 **Fasting Periods** — Abiy Tsome, Nineveh, Filseta, Tsome Hawaryat, Tsome Nebiyat, Tsome Dihenet, Gahad, Ramadan
+- 🙏 **Fasting Periods** — Abiy Tsome (and its parts Tsome Hirkal, Tsome Arba, Himamat), Nineveh, Filseta, Tsome Hawaryat, Tsome Nebiyat, Tsome Dihenet, Gahad, the optional Tsome Tsige, Ramadan
+- ☪️ **Hijri Calendar & Muslim Mode** — Umm al-Qura Hijri dates next to Ethiopian ones, Islamic observances and Sunnah fasts
 - 📖 **Bahire Hasab** — Full Ethiopian ecclesiastical computation system for movable feasts
 - ⏰ **Ethiopian Time** — 12-hour day/night period system with Gregorian conversion
 - 🔢 **Geez Numerals** — Convert Arabic ↔ Ethiopic (Geez) numerals
@@ -231,7 +232,7 @@ final yearHolidays = getHolidaysForYear(2016);
 
 **Holiday keys:** `enkutatash`, `meskel`, `gena`, `timket`, `adwa`, `labour`, `patriots`, `dergDownfall`, `martyrsDay`, `beherbehereseb`, `nineveh`, `abiyTsome`, `debreZeit`, `hosanna`, `siklet`, `fasika`, `rikbeKahnat`, `erget`, `paraclete`, `tsomeHawaryat`, `tsomeDihnet`, `eidFitr`, `eidAdha`, `moulid`
 
-**Holiday tags:** `public`, `state`, `religious`, `christian`, `orthodox`, `muslim`, `cultural`, `memorial`, `estimated`
+**Holiday tags:** `public`, `state`, `religious`, `christian`, `orthodox`, `muslim`, `cultural`, `memorial`, `estimated`, `observance`, `sunnah-fast`, `optional`
 
 `public` returns the 12 days off set by Proclamation No. 1334/2024. Martyrs' Day and Nations, Nationalities and Peoples' Day are tagged `memorial` (commemorated, not a day off).
 
@@ -239,7 +240,7 @@ final yearHolidays = getHolidaysForYear(2016);
 
 Eid al-Fitr, Eid al-Adha and Moulid use the dates Ethiopia actually observed for
 2018-2025 (Gregorian, see `ConfirmedIslamicHolidays`). Other years are calculated
-with the tabular Islamic calendar and tagged `HolidayTags.estimated`, because the
+with the Umm al-Qura calendar and tagged `HolidayTags.estimated`, because the
 real date depends on moon sighting and can differ by a day.
 
 ```dart
@@ -296,14 +297,22 @@ final info = getFastingInfo(FastingKeys.filseta, 2016, {'lang': 'english'});
 final days = getFastingDays(FastingKeys.nineveh, 2016, 6); // [18, 19, 20]
 
 // Weekly Wednesday/Friday fast. Not kept in the 50 days after Fasika, or on
-// Genna and Timket when they fall on a Wednesday or Friday.
+// Genna, Timket and Meskel when they fall on a Wednesday or Friday.
 isTsomeDihnetFastDay({'year': 2016, 'month': 1, 'day': 2}); // true (a Wednesday)
 isTsomeDihnetFastDay({'year': 2016, 'month': 1, 'day': 5}); // false (a Saturday)
 
-// Gahad: when Timket falls on a Wednesday or Friday, its eve (Tir 10) is a fast.
-getFastingPeriod(FastingKeys.gahad, 2014); // {start: {year: 2014, month: 5, day: 10}, end: {...same}}
-getFastingPeriod(FastingKeys.gahad, 2016); // null
+// Gahad: the eves of Timket (Tir 10) and Genna, kept as fast days every year.
+getFastingPeriod(FastingKeys.gahad, 2017);      // Tir 10, 2017 as start and end
+getFastingPeriod(FastingKeys.gahadGenna, 2017); // Tahsas 28 (27 after a leap year)
 ```
+
+Orthodox fasts available as `FastingKeys`: `tsomeNebiyat` (Hidar 15 to the eve of
+Genna), `gahadGenna`, `gahad`, `nineveh`, `abiyTsome` (55 days) and its three
+parts `tsomeHirkal` (8 days), `tsomeArba` (40 days) and `himamat` (Holy Week,
+7 days), `tsomeHawaryat`, `filseta` (Nehase 1-15), `tsomeDihenet` (Wednesdays
+and Fridays) and the optional `tsomeTsige` (Meskerem 26 to Hidar 6, tagged
+`optional`). The weekly fast is not kept in the 50 days after Fasika, or on
+Genna, Timket and Meskel when they fall on a Wednesday or Friday.
 
 Ramadan ends the day before Eid al-Fitr; when Ethiopia's observed Eid date is
 known, the end follows it (2016: Megabit 2 to Miazia 1).
@@ -312,14 +321,68 @@ known, the end follows it (2016: Megabit 2 to Miazia 1).
 
 | Key | Description |
 |---|---|
-| `FastingKeys.abiyTsome` | Lent (Great Fast) |
+| `FastingKeys.abiyTsome` | Lent (Great Fast), 55 days |
+| `FastingKeys.tsomeHirkal` | First 8 days of Great Lent |
+| `FastingKeys.tsomeArba` | The 40 days of Great Lent |
+| `FastingKeys.himamat` | Holy Week, the last 7 days of Great Lent |
 | `FastingKeys.nineveh` | Fast of Nineveh |
 | `FastingKeys.tsomeNebiyat` | Fast of the Prophets |
-| `FastingKeys.filseta` | Fast of the Assumption (Nehase 1–14) |
+| `FastingKeys.gahadGenna` | Gahad, the eve of Genna (every year) |
+| `FastingKeys.gahad` | Gahad, the eve of Timket (Tir 10, every year) |
+| `FastingKeys.filseta` | Fast of the Assumption (Nehase 1–15) |
 | `FastingKeys.tsomeHawaryat` | Fast of the Apostles |
 | `FastingKeys.tsomeDihenet` | Weekly fasting (Wed & Fri) |
-| `FastingKeys.gahad` | Gahad, the eve of Timket (Tir 10) when Timket is on a Wed or Fri |
+| `FastingKeys.tsomeTsige` | Optional Fast of Flowers (Meskerem 26 – Hidar 6) |
 | `FastingKeys.ramadan` | Islamic Ramadan |
+
+---
+
+### Hijri Calendar and Muslim Mode
+
+Hijri dates use the Umm al-Qura calendar (1924-2077; the arithmetic Islamic
+calendar outside that range). The same table is built into every Kenat port.
+The real month start depends on moon sighting, so every function takes an
+`adjustment` of -2 to 2 days.
+
+```dart
+toHijri(2019, 4, 8);      // {year: 1448, month: 7, day: 8}
+toHijri(2019, 4, 8, -1);  // {year: 1448, month: 7, day: 7} (adjustment -1)
+fromHijri(1447, 9, 1);    // {year: 2018, month: 6, day: 11} (1 Ramadan 1447)
+formatHijri(toHijri(2019, 4, 8), 'english'); // '8 Rajab 1448 AH'
+gregorianToHijriDate(DateTime.utc(2026, 12, 17)); // {year: 1448, month: 7, day: 8}
+hijriToGregorianDate(1447, 9, 1); // 2026-02-18
+
+// Islamic New Year, Ashura, Isra and Mi'raj, Mid-Sha'ban, Ramadan start/end,
+// Laylat al-Qadr, first ten of Dhul Hijjah (start/end), Day of Arafah, six days
+// of Shawwal (start/end), and Sunnah fast days (Mondays/Thursdays, Ayyam al-Bid).
+getIslamicObservances(2018, null, {'lang': 'english'});    // whole year
+getIslamicObservances(2018, 7, {'hijriAdjustment': -1});   // one month
+
+// Muslim mode: Hijri date on every day, Islamic holidays, observances and Jummah.
+final grid = MonthGrid.create({
+  'year': 2018,
+  'month': 7,
+  'mode': 'muslim',
+  'weekdayLang': 'english',
+  'hijriAdjustment': 0,
+});
+grid['hijriMonths'];
+// [{year: 1447, month: 9, monthName: Ramadan}, {year: 1447, month: 10, monthName: Shawwal}]
+(grid['days'] as List).whereType<Map>().first['hijri'];
+// {year: 1447, month: 9, day: 21, monthName: Ramadan}
+```
+
+Each observance has a `kind` (`day`, `night`, `fast`, `start` or `end`) and tags:
+`observance` for notable days, nights and period markers, `sunnah-fast` for
+voluntary fast days. Sunnah fasts are not marked during Ramadan, on Eid, or on
+the days of Tashriq. Days tied to an Eid (end of Ramadan, Day of Arafah, ...)
+follow Kenat's Eid date, which uses Ethiopia's observed date when it is known.
+Pass `showHijri: true` to show Hijri dates in any other mode. With a non-zero
+`hijriAdjustment`, estimated Islamic holidays in the grid move with it.
+
+The older `getHijriYear`, `gregorianToHijri` (`{hijriYear, hijriMonth, hijriDay}`)
+and `hijriToGregorian(hYear, hMonth, hDay, gregorianYear)` helpers still work and
+now use the same Umm al-Qura calendar.
 
 ---
 
@@ -383,6 +446,8 @@ final grid = createMonthGrid({
   'weekdayLang': 'amharic', // or 'english'
   'weekStart': 1,           // 0=Sunday, 1=Monday(default), ...
   'mode': 'public',         // 'public' | 'christian' | 'orthodox' | 'muslim'
+  'showHijri': false,       // Hijri date on each day (default: true in 'muslim' mode)
+  'hijriAdjustment': 0,     // -2..2 days, for local moon sighting
 });
 
 print(grid['monthName']); // "ግንቦት"

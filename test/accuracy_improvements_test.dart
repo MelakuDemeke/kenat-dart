@@ -168,7 +168,7 @@ void main() {
       );
     });
 
-    test('Timket on a Wednesday or Friday moves the fast to Gahad', () {
+    test('Timket on a Wednesday or Friday is not a weekly fast day', () {
       final years = yearsWhere(5, 11, [3, 5]);
       expect(years, isNotEmpty);
       for (final year in years) {
@@ -177,6 +177,23 @@ void main() {
           isFalse,
           reason: '$year',
         );
+      }
+    });
+
+    test('Meskel on a Wednesday or Friday is not a weekly fast day', () {
+      final years = yearsWhere(1, 17, [3, 5]);
+      expect(years, isNotEmpty);
+      for (final year in years) {
+        expect(
+          isTsomeDihnetFastDay({'year': year, 'month': 1, 'day': 17}),
+          isFalse,
+          reason: '$year',
+        );
+      }
+    });
+
+    test('Gahad is the eve of Timket and Genna every year', () {
+      for (var year = 1990; year < 2060; year++) {
         final eve = {'year': year, 'month': 5, 'day': 10};
         expect(getFastingPeriod(FastingKeys.gahad, year), {
           'start': eve,
@@ -184,13 +201,12 @@ void main() {
         });
         expect(getFastingDays(FastingKeys.gahad, year, 5), [10]);
         expect(getFastingDays(FastingKeys.gahad, year, 4), isEmpty);
-      }
-    });
-
-    test('no Gahad when Timket is not on a Wednesday or Friday', () {
-      for (final year in yearsWhere(5, 11, [0, 1, 2, 4, 6])) {
-        expect(getFastingPeriod(FastingKeys.gahad, year), isNull);
-        expect(getFastingDays(FastingKeys.gahad, year, 5), isEmpty);
+        final gennaEve = year % 4 == 0 ? 27 : 28;
+        expect(getFastingPeriod(FastingKeys.gahadGenna, year)!['start'], {
+          'year': year,
+          'month': 4,
+          'day': gennaEve,
+        });
       }
     });
 
@@ -205,11 +221,12 @@ void main() {
     });
 
     test('Gahad has fasting info', () {
-      final year = yearsWhere(5, 11, [3, 5]).first;
-      final info = getFastingInfo(FastingKeys.gahad, year, {'lang': 'english'});
-      expect(info, isNotNull);
-      expect(info!['name'], startsWith('Gahad'));
-      expect(info['tags'], [HolidayTags.religious, HolidayTags.christian]);
+      for (final key in [FastingKeys.gahad, FastingKeys.gahadGenna]) {
+        final info = getFastingInfo(key, 2018, {'lang': 'english'});
+        expect(info, isNotNull);
+        expect(info!['name'], startsWith('Gahad'));
+        expect(info['tags'], [HolidayTags.religious, HolidayTags.christian]);
+      }
     });
 
     test('Tsome Nebiyat description mentions the eve of Genna', () {
@@ -244,6 +261,291 @@ void main() {
     test('2000-01-01 is JDN 2451545', () {
       final e = toEC(2000, 1, 1);
       expect(ethJdn(e['year']!, e['month']!, e['day']!), 2451545);
+    });
+  });
+
+  group('Hijri calendar', () {
+    test('toHijri and fromHijri', () {
+      // 17 December 2026 = Tahsas 8, 2019 = 8 Rajab 1448 (Umm al-Qura).
+      expect(toHijri(2019, 4, 8), {'year': 1448, 'month': 7, 'day': 8});
+      expect(fromHijri(1448, 7, 8), {'year': 2019, 'month': 4, 'day': 8});
+      expect(toHijri(2019, 4, 8, -1), {'year': 1448, 'month': 7, 'day': 7});
+      expect(fromHijri(1448, 7, 7, -1), {'year': 2019, 'month': 4, 'day': 8});
+      expect(
+        formatHijri({'year': 1447, 'month': 9, 'day': 1}, 'english'),
+        '1 Ramadan 1447 AH',
+      );
+      expect(
+        formatHijri({'year': 1447, 'month': 9, 'day': 1}, 'amharic'),
+        'ረመዳን 1 1447',
+      );
+      expect(
+        formatHijri({'year': 1447, 'month': 9, 'day': 1}, 'arabic'),
+        '1 رمضان 1447 هـ',
+      );
+      expect(hijriMonthName(12, 'english'), 'Dhu al-Hijjah');
+      expect(hijriMonthNames['english']!.length, 12);
+    });
+
+    for (final adjustment in <dynamic>[3, -3, 1.5, true, '1']) {
+      test('adjustment $adjustment is rejected', () {
+        expect(
+          () => toHijri(2019, 4, 8, adjustment),
+          throwsA(isA<InvalidInputTypeError>()),
+        );
+      });
+    }
+
+    test('invalid Hijri dates throw KenatError', () {
+      expect(
+        () => hijriToGregorianDate(1447, 13, 1),
+        throwsA(isA<KenatError>()),
+      );
+      expect(
+        () => hijriToGregorianDate(1447, 9, 31),
+        throwsA(isA<KenatError>()),
+      );
+      expect(() => hijriToGregorianDate(0, 1, 1), throwsA(isA<KenatError>()));
+    });
+
+    test('dates outside the Umm al-Qura range round trip', () {
+      for (final year in [1200, 1320, 1600]) {
+        for (final month in [1, 6, 12]) {
+          final g = hijriToGregorianDate(year, month, 1);
+          expect(gregorianToHijriDate(g), {
+            'year': year,
+            'month': month,
+            'day': 1,
+          });
+        }
+      }
+    });
+
+    test('month lengths are 29 or 30 days in the Umm al-Qura range', () {
+      for (var y = 1400; y <= 1500; y++) {
+        for (var m = 1; m <= 12; m++) {
+          expect([29, 30], contains(hijriMonthLength(y, m)), reason: '$y/$m');
+        }
+      }
+    });
+
+    test('older Hijri helpers use Umm al-Qura', () {
+      expect(gregorianToHijri(DateTime.utc(2026, 12, 17)), {
+        'hijriYear': 1448,
+        'hijriMonth': 7,
+        'hijriDay': 8,
+      });
+      expect(getHijriYear(DateTime.utc(2026, 12, 17)), 1448);
+      expect(hijriToGregorian(1447, 9, 1, 2026), DateTime.utc(2026, 2, 18));
+      expect(hijriToGregorian(1447, 9, 1, 2025), isNull);
+    });
+  });
+
+  group('Islamic observances', () {
+    DateTime greg(Map<String, dynamic> h) {
+      final g = h['gregorian'] as Map;
+      return DateTime.utc(g['year'] as int, g['month'] as int, g['day'] as int);
+    }
+
+    DateTime plus(DateTime d, int days) =>
+        DateTime.utc(d.year, d.month, d.day + days);
+
+    test('observances in 2018', () {
+      final obs = {
+        for (final o in getIslamicObservances(2018, null, {'lang': 'english'}))
+          if (o['kind'] != 'fast') o['key'] as String: o,
+      };
+      expect(greg(obs['ramadanStart']!), DateTime.utc(2026, 2, 18));
+      // Ramadan ends the day before Eid al-Fitr; Arafah is the day before
+      // Eid al-Adha.
+      final eidFitr = greg(getHoliday('eidFitr', 2018)!);
+      final eidAdha = greg(getHoliday('eidAdha', 2018)!);
+      expect(greg(obs['ramadanEnd']!), plus(eidFitr, -1));
+      expect(greg(obs['shawwalSixStart']!), plus(eidFitr, 1));
+      expect(greg(obs['shawwalSixEnd']!), plus(eidFitr, 6));
+      expect(greg(obs['arafah']!), plus(eidAdha, -1));
+      expect(greg(obs['dhulHijjahStart']!), plus(eidAdha, -9));
+      expect(greg(obs['dhulHijjahEnd']!), eidAdha);
+      expect(obs['laylatAlQadr']!['hijri']['month'], 9);
+      expect(obs['laylatAlQadr']!['hijri']['day'], 27);
+      expect(obs['islamicNewYear']!['hijri'], {
+        'year': 1448,
+        'month': 1,
+        'day': 1,
+      });
+      expect(obs['ramadanStart']!['name'], 'Ramadan begins');
+      expect(obs['ramadanStart']!['tags'], contains(HolidayTags.observance));
+    });
+
+    test('Sunnah fasts skip Ramadan, Eid and Tashriq', () {
+      final fasts = getIslamicObservances(2018, null, {'lang': 'english'})
+          .where((o) => ['ayyamAlBid', 'mondayThursdayFast'].contains(o['key']))
+          .toList();
+      expect(fasts, isNotEmpty);
+      final eidFitr = greg(getHoliday('eidFitr', 2018)!);
+      final eidAdha = greg(getHoliday('eidAdha', 2018)!);
+      final blocked = {eidFitr, for (var i = 0; i < 4; i++) plus(eidAdha, i)};
+      for (final o in fasts) {
+        expect(o['hijri']['month'], isNot(9));
+        expect(blocked.contains(greg(o)), isFalse);
+        expect(o['tags'], contains(HolidayTags.sunnahFast));
+      }
+    });
+
+    test('a single month and sorted by date', () {
+      final month = getIslamicObservances(2018, 7, {'lang': 'english'});
+      expect(month, isNotEmpty);
+      for (final o in month) {
+        expect(o['ethiopian']['month'], 7);
+      }
+      for (var i = 1; i < month.length; i++) {
+        expect(greg(month[i]).isBefore(greg(month[i - 1])), isFalse);
+      }
+    });
+
+    test('an invalid adjustment is rejected', () {
+      expect(
+        () => getIslamicObservances(2018, null, {'hijriAdjustment': 5}),
+        throwsA(isA<InvalidInputTypeError>()),
+      );
+    });
+  });
+
+  group('Muslim mode MonthGrid', () {
+    Map<String, dynamic> grid([Map<String, dynamic> extra = const {}]) =>
+        MonthGrid.create({
+          'year': 2018,
+          'month': 7,
+          'mode': 'muslim',
+          'weekdayLang': 'english',
+          ...extra,
+        });
+
+    List<Map<String, dynamic>> days(Map<String, dynamic> g) =>
+        (g['days'] as List).whereType<Map<String, dynamic>>().toList();
+
+    List<String> keys(Map<String, dynamic> day) =>
+        (day['holidays'] as List).map((h) => h['key'] as String).toList();
+
+    test('shows the Hijri date and observances', () {
+      final g = grid();
+      expect((g['hijriMonths'] as List).map((m) => m['month']), [9, 10]);
+      expect(g['hijriMonths'][0]['monthName'], 'Ramadan');
+      final all = days(g);
+      expect(all.every((d) => d.containsKey('hijri')), isTrue);
+      final byDay = {for (final d in all) d['ethiopian']['day'] as int: d};
+      expect(byDay[11]!['hijri']['day'], 1);
+      expect(byDay[11]!['hijri']['monthName'], 'Shawwal');
+      expect(keys(byDay[11]!), containsAll(['eidFitr', 'jummah']));
+      expect(keys(byDay[10]!), contains('ramadanEnd'));
+      // Holidays first, then observances, then Jummah.
+      expect(keys(byDay[11]!).last, 'jummah');
+    });
+
+    test('hijriAdjustment moves labels and the estimated Eid', () {
+      List<int> eidDays(Map<String, dynamic> g) => [
+        for (final d in days(g))
+          if (keys(d).contains('eidFitr')) d['ethiopian']['day'] as int,
+      ];
+      final base = grid();
+      final later = grid({'hijriAdjustment': -1});
+      expect(eidDays(base), [11]);
+      expect(eidDays(later), [12]); // estimated (2026) Eid moves a day later
+      expect(
+        days(later).first['hijri']['day'],
+        days(base).first['hijri']['day'] - 1,
+      );
+    });
+
+    test('up() and down() keep the Hijri options', () {
+      final g = MonthGrid({
+        'year': 2018,
+        'month': 7,
+        'mode': 'muslim',
+        'hijriAdjustment': 1,
+      });
+      final next = g.up();
+      expect(next.showHijri, isTrue);
+      expect(next.hijriAdjustment, 1);
+      expect(next.generate().containsKey('hijriMonths'), isTrue);
+    });
+
+    test('other modes have no Hijri dates unless asked', () {
+      expect(
+        MonthGrid.create({
+          'year': 2018,
+          'month': 7,
+          'mode': 'christian',
+        }).containsKey('hijriMonths'),
+        isFalse,
+      );
+      final g = MonthGrid.create({'year': 2018, 'month': 7, 'showHijri': true});
+      expect(g.containsKey('hijriMonths'), isTrue);
+      expect(days(g).first['hijri'], isNotNull);
+    });
+
+    test('an invalid hijriAdjustment throws InvalidGridConfigError', () {
+      for (final bad in <dynamic>[5, -3, 1.5, '1']) {
+        expect(
+          () => MonthGrid.create({
+            'year': 2018,
+            'month': 7,
+            'mode': 'muslim',
+            'hijriAdjustment': bad,
+          }),
+          throwsA(isA<InvalidGridConfigError>()),
+        );
+      }
+    });
+  });
+
+  group('new Orthodox fasts', () {
+    test("Great Lent's three parts cover it", () {
+      final lent = getFastingPeriod(FastingKeys.abiyTsome, 2018)!;
+      final hirkal = getFastingPeriod(FastingKeys.tsomeHirkal, 2018)!;
+      final arba = getFastingPeriod(FastingKeys.tsomeArba, 2018)!;
+      final himamat = getFastingPeriod(FastingKeys.himamat, 2018)!;
+      expect(hirkal['start'], lent['start']);
+      expect(himamat['end'], lent['end']);
+      expect(
+        [
+          for (final p in [hirkal, arba, himamat])
+            diffInDays(p['end']!, p['start']!) + 1,
+        ],
+        [8, 40, 7],
+      );
+      expect(addDays(hirkal['end']!, 1), arba['start']);
+      expect(addDays(arba['end']!, 1), himamat['start']);
+      final hosanna = getBahireHasab(
+        2018,
+      )['movableFeasts']['hosanna']['ethiopian'];
+      expect(himamat['start'], hosanna);
+    });
+
+    test('Filseta and Tsome Tsige', () {
+      expect(getFastingPeriod(FastingKeys.filseta, 2018)!['end'], {
+        'year': 2018,
+        'month': 12,
+        'day': 15,
+      });
+      expect(getFastingPeriod(FastingKeys.tsomeTsige, 2018), {
+        'start': {'year': 2018, 'month': 1, 'day': 26},
+        'end': {'year': 2018, 'month': 3, 'day': 6},
+      });
+      expect(getFastingDays(FastingKeys.tsomeTsige, 2018, 1), [
+        for (var d = 26; d <= 30; d++) d,
+      ]);
+      expect(getFastingDays(FastingKeys.tsomeTsige, 2018, 2), [
+        for (var d = 1; d <= 30; d++) d,
+      ]);
+      expect(getFastingDays(FastingKeys.tsomeTsige, 2018, 3), [
+        for (var d = 1; d <= 6; d++) d,
+      ]);
+      final info = getFastingInfo(FastingKeys.tsomeTsige, 2018, {
+        'lang': 'english',
+      })!;
+      expect(info['tags'], contains(HolidayTags.optional));
+      expect(info['name'], 'Tsome Tsige (Fast of Flowers)');
     });
   });
 }

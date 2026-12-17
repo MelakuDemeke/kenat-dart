@@ -91,6 +91,16 @@ class HolidayTags {
   /// A calculated date (tabular Islamic calendar) that has not been confirmed
   /// against the date Ethiopia actually observed; it may be off by a day.
   static const String estimated = "estimated";
+
+  /// Islamic observances (not holidays): notable days and nights, and period
+  /// start/end markers such as the start of Ramadan.
+  static const String observance = "observance";
+
+  /// Voluntary (Sunnah) fast days in Islam.
+  static const String sunnahFast = "sunnah-fast";
+
+  /// Optional fasts, kept mainly by monastics and the devout (e.g. Tsome Tsige).
+  static const String optional = "optional";
   static const String other = "other";
 }
 
@@ -547,6 +557,11 @@ class FastingKeys {
   static const String ramadan = 'RAMADAN';
   static const String tsomeDihenet = 'TSOME_DIHENET';
   static const String gahad = 'GAHAD';
+  static const String gahadGenna = 'GAHAD_GENNA';
+  static const String tsomeHirkal = 'TSOME_HIRKAL';
+  static const String tsomeArba = 'TSOME_ARBA';
+  static const String himamat = 'HIMAMAT';
+  static const String tsomeTsige = 'TSOME_TSIGE';
 }
 
 /// Fasting information with names and descriptions
@@ -620,9 +635,9 @@ class Fasting {
     name: {'amharic': 'ፍልሰታ', 'english': 'Filseta'},
     description: {
       'amharic':
-          'ፆመ ፍልሰታ /ከነሐሴ 1 እስከ ነሐሴ 14 ቀን/ የእመቤታችን ዕረፍት፣ ትንሣኤና ዕርገቷ የሚታሰብበት ወቅት ነው፡፡',
+          'ፆመ ፍልሰታ /ከነሐሴ 1 እስከ ነሐሴ 15 ቀን/ የእመቤታችን ዕረፍት፣ ትንሣኤና ዕርገቷ የሚታሰብበት ወቅት ነው፡፡',
       'english':
-          'A fixed 14-day fast (Nehase 1–14) commemorating the Dormition, Resurrection, and Assumption of the Virgin Mary; a season of prayer and intercession.',
+          'A fixed 15-day fast (Nehase 1-15) before the Feast of the Assumption on Nehase 16, commemorating the Dormition, Resurrection, and Assumption of the Virgin Mary; a season of prayer and intercession.',
     },
     tags: [HolidayTags.religious, HolidayTags.christian],
   );
@@ -650,13 +665,74 @@ class Fasting {
 
   static const gahad = FastingInfo(
     key: 'GAHAD',
-    name: {'amharic': 'ገሀድ', 'english': 'Gahad (Eve of Timket)'},
+    name: {'amharic': 'ገሀድ (የጥምቀት ዋዜማ)', 'english': 'Gahad (Eve of Timket)'},
     description: {
-      'amharic': 'ጥምቀት ረቡዕ ወይም ዓርብ ሲውል የሳምንቱ ጾም ወደ ዋዜማው (ጥር 10) ይዛወራል።',
-      'english':
-          'When Timket falls on a Wednesday or Friday, the weekly fast moves to its eve (Tir 10).',
+      'amharic': 'የጥምቀት ዋዜማ (ጥር 10) በየዓመቱ የሚጾም ጾም ነው።',
+      'english': 'The eve of Timket (Tir 10), kept as a fast day every year.',
     },
     tags: [HolidayTags.religious, HolidayTags.christian],
+  );
+
+  static const gahadGenna = FastingInfo(
+    key: 'GAHAD_GENNA',
+    name: {'amharic': 'ገሀድ (የገና ዋዜማ)', 'english': 'Gahad (Eve of Genna)'},
+    description: {
+      'amharic':
+          'የገና ዋዜማ (ታሕሳስ 28፤ ከዘመነ ሉቃስ በኋላ ባለው ዓመት ታሕሳስ 27) የሚጾም ሲሆን የጾመ ነቢያት የመጨረሻ ቀን ነው።',
+      'english':
+          'The eve of Genna (Tahsas 28, or Tahsas 27 in the year after a leap year), kept as a fast day every year; it is also the last day of Tsome Nebiyat.',
+    },
+    tags: [HolidayTags.religious, HolidayTags.christian],
+  );
+
+  static const tsomeHirkal = FastingInfo(
+    key: 'TSOME_HIRKAL',
+    name: {
+      'amharic': 'ጾመ ሕርቃል',
+      'english': 'Tsome Hirkal (first 8 days of Great Lent)',
+    },
+    description: {
+      'amharic': 'የዐቢይ ጾም የመጀመሪያዎቹ 8 ቀናት ናቸው።',
+      'english':
+          'The first eight days of Great Lent, kept in memory of Emperor Heraclius.',
+    },
+    tags: [HolidayTags.religious, HolidayTags.christian],
+  );
+
+  static const tsomeArba = FastingInfo(
+    key: 'TSOME_ARBA',
+    name: {
+      'amharic': 'ጾመ አርባ',
+      'english': 'Tsome Arba (the 40 days of Great Lent)',
+    },
+    description: {
+      'amharic': 'ከጾመ ሕርቃል ቀጥሎ ያሉት የዐቢይ ጾም 40 ቀናት ናቸው።',
+      'english':
+          'The forty days of Great Lent after Tsome Hirkal, remembering Christ\'s forty-day fast.',
+    },
+    tags: [HolidayTags.religious, HolidayTags.christian],
+  );
+
+  static const himamat = FastingInfo(
+    key: 'HIMAMAT',
+    name: {'amharic': 'ሕማማት', 'english': 'Himamat (Holy Week)'},
+    description: {
+      'amharic': 'ከሆሳዕና እስከ ቅዳሜ ሥዑር ያሉት የዐቢይ ጾም የመጨረሻዎቹ 7 ቀናት ናቸው።',
+      'english':
+          'The last seven days of Great Lent, from Hosanna to the Saturday before Fasika.',
+    },
+    tags: [HolidayTags.religious, HolidayTags.christian],
+  );
+
+  static const tsomeTsige = FastingInfo(
+    key: 'TSOME_TSIGE',
+    name: {'amharic': 'ጾመ ጽጌ', 'english': 'Tsome Tsige (Fast of Flowers)'},
+    description: {
+      'amharic': 'ከመስከረም 26 እስከ ኅዳር 6 በፈቃድ የሚጾም የጽጌ ጾም ነው።',
+      'english':
+          'An optional fast from Meskerem 26 to Hidar 6, kept mostly by monastics and the devout, remembering the Holy Family\'s flight to Egypt.',
+    },
+    tags: [HolidayTags.religious, HolidayTags.christian, HolidayTags.optional],
   );
 
   /// Get fasting info by key
@@ -710,6 +786,36 @@ class Fasting {
           'description': gahad.description,
           'tags': gahad.tags,
         };
+      case 'GAHAD_GENNA':
+        return {
+          'name': gahadGenna.name,
+          'description': gahadGenna.description,
+          'tags': gahadGenna.tags,
+        };
+      case 'TSOME_HIRKAL':
+        return {
+          'name': tsomeHirkal.name,
+          'description': tsomeHirkal.description,
+          'tags': tsomeHirkal.tags,
+        };
+      case 'TSOME_ARBA':
+        return {
+          'name': tsomeArba.name,
+          'description': tsomeArba.description,
+          'tags': tsomeArba.tags,
+        };
+      case 'HIMAMAT':
+        return {
+          'name': himamat.name,
+          'description': himamat.description,
+          'tags': himamat.tags,
+        };
+      case 'TSOME_TSIGE':
+        return {
+          'name': tsomeTsige.name,
+          'description': tsomeTsige.description,
+          'tags': tsomeTsige.tags,
+        };
       default:
         return null;
     }
@@ -762,4 +868,142 @@ class ConfirmedIslamicHolidays {
     for (final d in dates[holidayKey] ?? const <List<int>>[])
       DateTime.utc(d[0], d[1], d[2]),
   ];
+}
+
+/// Names and descriptions of the Islamic observances shown in Muslim mode
+/// (see [getIslamicObservances]).
+class IslamicObservanceInfo {
+  static const Map<String, Map<String, Map<String, String>>> info = {
+    'islamicNewYear': {
+      'name': {'amharic': 'የሂጅራ አዲስ ዓመት', 'english': 'Islamic New Year'},
+      'description': {
+        'amharic': 'የሂጅራ ዓመት መጀመሪያ (ሙሐረም 1)።',
+        'english': 'The first day of the Hijri year (1 Muharram).',
+      },
+    },
+    'tasua': {
+      'name': {'amharic': 'ታሱዓ', 'english': 'Tasu\'a'},
+      'description': {
+        'amharic': 'ሙሐረም 9፤ ከዓሹራ ጋር የሚጾም የሱና ጾም።',
+        'english':
+            'The 9th of Muharram, a Sunnah fast kept together with Ashura.',
+      },
+    },
+    'ashura': {
+      'name': {'amharic': 'ዓሹራ', 'english': 'Ashura'},
+      'description': {
+        'amharic': 'ሙሐረም 10፤ የሱና ጾም ቀን።',
+        'english': 'The 10th of Muharram, a recommended (Sunnah) fast day.',
+      },
+    },
+    'israMiraj': {
+      'name': {'amharic': 'ኢስራእ ወል ሚዕራጅ', 'english': 'Isra and Mi\'raj'},
+      'description': {
+        'amharic': 'ረጀብ 27፤ የነቢዩ ሙሐመድ የሌሊት ጉዞ እና ዕርገት የሚታሰብበት ሌሊት።',
+        'english':
+            'The night of 27 Rajab, remembering the Prophet\'s night journey and ascension. Observed from the evening before.',
+      },
+    },
+    'midShaban': {
+      'name': {'amharic': 'የሻዕባን አጋማሽ ሌሊት', 'english': 'Mid-Sha\'ban'},
+      'description': {
+        'amharic': 'የሻዕባን 15 ሌሊት (ለይለቱል በራኣ)።',
+        'english':
+            'The night of 15 Sha\'ban (Laylat al-Bara\'ah). Observed from the evening before.',
+      },
+    },
+    'ramadanStart': {
+      'name': {'amharic': 'የረመዳን ጾም መጀመሪያ', 'english': 'Ramadan begins'},
+      'description': {
+        'amharic': 'የረመዳን ወር የመጀመሪያ የጾም ቀን።',
+        'english': 'The first day of fasting in the month of Ramadan.',
+      },
+    },
+    'laylatAlQadr': {
+      'name': {'amharic': 'ለይለቱል ቀድር', 'english': 'Laylat al-Qadr'},
+      'description': {
+        'amharic': 'የረመዳን 27 ሌሊት (የቀድር ሌሊት)።',
+        'english':
+            'The Night of Power, commonly observed on the night of 27 Ramadan (from the evening before).',
+      },
+    },
+    'ramadanEnd': {
+      'name': {'amharic': 'የረመዳን ጾም መጨረሻ', 'english': 'Ramadan ends'},
+      'description': {
+        'amharic': 'የረመዳን የመጨረሻ የጾም ቀን፤ በማግስቱ ዒድ አል ፈጥር ነው።',
+        'english':
+            'The last day of fasting in Ramadan; Eid al-Fitr is the next day.',
+      },
+    },
+    'shawwalSixStart': {
+      'name': {
+        'amharic': 'የሸዋል ስድስት ቀናት ጾም መጀመሪያ',
+        'english': 'Six days of Shawwal begin',
+      },
+      'description': {
+        'amharic':
+            'ከዒድ አል ፈጥር በኋላ የሚጾሙ ስድስት የሱና ቀናት (በወሩ ውስጥ በማንኛውም ቀን መጾም ይቻላል)።',
+        'english':
+            'Six Sunnah fast days after Eid al-Fitr; shown from the day after Eid, though they may be kept on any days of Shawwal.',
+      },
+    },
+    'shawwalSixEnd': {
+      'name': {
+        'amharic': 'የሸዋል ስድስት ቀናት ጾም መጨረሻ',
+        'english': 'Six days of Shawwal end',
+      },
+      'description': {
+        'amharic': 'የሸዋል ስድስት የሱና ጾም ቀናት መጨረሻ።',
+        'english':
+            'The last of the six Sunnah fast days after Eid al-Fitr, when kept straight after Eid.',
+      },
+    },
+    'dhulHijjahStart': {
+      'name': {
+        'amharic': 'የዙልሒጃ አሥሩ ቀናት መጀመሪያ',
+        'english': 'First ten days of Dhul Hijjah begin',
+      },
+      'description': {
+        'amharic': 'የዙልሒጃ የመጀመሪያዎቹ አሥር ቀናት መጀመሪያ፤ ከ1 እስከ 9 መጾም ይወደዳል።',
+        'english':
+            'The start of the first ten days of Dhul Hijjah; fasting days 1-9 is recommended.',
+      },
+    },
+    'dhulHijjahEnd': {
+      'name': {
+        'amharic': 'የዙልሒጃ አሥሩ ቀናት መጨረሻ',
+        'english': 'First ten days of Dhul Hijjah end',
+      },
+      'description': {
+        'amharic': 'የዙልሒጃ አሥሩ ቀናት መጨረሻ (ዒድ አል አድሐ)።',
+        'english': 'The tenth day of Dhul Hijjah, Eid al-Adha.',
+      },
+    },
+    'arafah': {
+      'name': {'amharic': 'የዓረፋ ቀን', 'english': 'Day of Arafah'},
+      'description': {
+        'amharic': 'ዙልሒጃ 9፤ ከዒድ አል አድሐ በፊት ያለው ቀን፤ የሱና ጾም ቀን።',
+        'english':
+            'The 9th of Dhul Hijjah, the day before Eid al-Adha; a recommended fast for those not on Hajj.',
+      },
+    },
+    'ayyamAlBid': {
+      'name': {'amharic': 'አያሙል ቢድ', 'english': 'Ayyam al-Bid (White Days)'},
+      'description': {
+        'amharic': 'የእያንዳንዱ የሂጅራ ወር 13ኛ፣ 14ኛ እና 15ኛ ቀናት የሱና ጾም።',
+        'english':
+            'The 13th, 14th and 15th of each Hijri month, recommended (Sunnah) fast days.',
+      },
+    },
+    'mondayThursdayFast': {
+      'name': {
+        'amharic': 'የሰኞ እና የሐሙስ ጾም',
+        'english': 'Monday and Thursday fast',
+      },
+      'description': {
+        'amharic': 'ሰኞ እና ሐሙስ የሚጾም የሱና ጾም።',
+        'english': 'A recommended (Sunnah) fast on Mondays and Thursdays.',
+      },
+    },
+  };
 }

@@ -3,6 +3,7 @@
 library;
 
 import 'conversions.dart';
+import 'hijri.dart';
 import 'constants.dart';
 import 'utils.dart';
 import 'errors/error_handler.dart';
@@ -92,7 +93,7 @@ class HolidayCalculator {
 
   /// Finds all Islamic holiday occurrences within an Ethiopian year.
   ///
-  /// Dates come from the tabular Islamic calendar. When the Hijri date is one
+  /// Dates come from the Umm al-Qura calendar (see [Hijri]). When the Hijri date is one
   /// of the holidays in [ConfirmedIslamicHolidays] and Ethiopia's observed date
   /// for that occurrence is known, it replaces the calculated one. Each entry
   /// has `gregorian`, `ethiopian` and `confirmed` (whether the date was
@@ -129,8 +130,8 @@ class HolidayCalculator {
       !day.isAfter(end);
       day = DateTime.utc(day.year, day.month, day.day + 1)
     ) {
-      final hijri = IslamicConversions.gregorianToHijri(day);
-      if (hijri['hijriMonth'] != hijriMonth || hijri['hijriDay'] != hijriDay) {
+      final hijri = Hijri.gregorianToHijri(day);
+      if (hijri['month'] != hijriMonth || hijri['day'] != hijriDay) {
         continue;
       }
 
@@ -186,94 +187,37 @@ class HolidayCalculator {
     };
   }
 
-  /// Finds the start and end dates of a specific Hijri month that falls within an Ethiopian year
+  /// Finds the start and end dates of a specific Hijri month (Umm al-Qura)
+  /// that overlaps an Ethiopian year, in date order. Used for Ramadan.
+  ///
+  /// [adjustment] shifts the Hijri calendar by -2..2 days (see [Hijri]).
   static List<Map<String, dynamic>> findHijriMonthRanges(
     int ethiopianYear,
-    int hijriMonth,
-  ) {
-    final startGregorianYear = Conversions.toGC(ethiopianYear, 1, 1)['year']!;
-    final endGregorianYear = Conversions.toGC(ethiopianYear, 13, 5)['year']!;
+    int hijriMonth, [
+    int adjustment = 0,
+  ]) {
+    final startGc = Conversions.toGCDate(ethiopianYear, 1, 1);
+    final endGc = Conversions.toGCDate(
+      ethiopianYear + 1,
+      1,
+      1,
+    ).subtract(const Duration(days: 1));
+    final firstYear = Hijri.gregorianToHijri(startGc, adjustment)['year']!;
     final ranges = <Map<String, dynamic>>[];
-
-    void findRangeInGregorianYear(int gYear) {
-      final hijriYearAtStart = IslamicConversions.getHijriYear(
-        DateTime(gYear, 1, 1),
+    for (final hYear in [firstYear - 1, firstYear, firstYear + 1]) {
+      final start = Hijri.hijriToGregorian(hYear, hijriMonth, 1, adjustment);
+      final end = DateTime.utc(
+        start.year,
+        start.month,
+        start.day + Hijri.monthLength(hYear, hijriMonth) - 1,
       );
-      final hijriYearsToCheck = [
-        hijriYearAtStart - 1,
-        hijriYearAtStart,
-        hijriYearAtStart + 1,
-      ];
-
-      for (final hYear in hijriYearsToCheck) {
-        final startDateGregorian = IslamicConversions.hijriToGregorian(
-          hYear,
-          hijriMonth,
-          1,
-          gYear,
-        );
-        if (startDateGregorian == null) continue;
-
-        final nextMonth = hijriMonth == 12 ? 1 : hijriMonth + 1;
-        final nextYear = hijriMonth == 12 ? hYear + 1 : hYear;
-        DateTime? endDateGregorian;
-
-        final endDateCandidate =
-            IslamicConversions.hijriToGregorian(
-              nextYear,
-              nextMonth,
-              1,
-              gYear,
-            ) ??
-            IslamicConversions.hijriToGregorian(
-              nextYear,
-              nextMonth,
-              1,
-              gYear + 1,
-            );
-
-        if (endDateCandidate != null) {
-          endDateGregorian = DateTime(
-            endDateCandidate.year,
-            endDateCandidate.month,
-            endDateCandidate.day,
-          ).subtract(const Duration(days: 1));
-        } else {
-          continue;
-        }
-
-        final startEC = Conversions.toEC(
-          startDateGregorian.year,
-          startDateGregorian.month,
-          startDateGregorian.day,
-        );
-        final endEC = Conversions.toEC(
-          endDateGregorian.year,
-          endDateGregorian.month,
-          endDateGregorian.day,
-        );
-
-        if (startEC['year'] == ethiopianYear ||
-            endEC['year'] == ethiopianYear) {
-          ranges.add({'start': startEC, 'end': endEC});
-        }
-      }
+      if (end.isBefore(startGc) || start.isAfter(endGc)) continue;
+      ranges.add({
+        'start': Conversions.toEC(start.year, start.month, start.day),
+        'end': Conversions.toEC(end.year, end.month, end.day),
+      });
     }
-
-    findRangeInGregorianYear(startGregorianYear);
-    if (startGregorianYear != endGregorianYear) {
-      findRangeInGregorianYear(endGregorianYear);
-    }
-
-    // Remove duplicates
-    final uniqueRanges = <String, Map<String, dynamic>>{};
-    for (final range in ranges) {
-      final key =
-          '${range['start']['year']}/${range['start']['month']}/${range['start']['day']}';
-      uniqueRanges[key] = range;
-    }
-
-    return uniqueRanges.values.toList();
+    return ranges;
   }
 
   /// Gets all Moulid dates for a year
@@ -569,7 +513,12 @@ List<Map<String, dynamic>> getHolidaysForYear(
 /// Finds the start and end dates of a specific Hijri month within an Ethiopian year
 List<Map<String, dynamic>> findHijriMonthRanges(
   int ethiopianYear,
-  int hijriMonth,
-) {
-  return HolidayCalculator.findHijriMonthRanges(ethiopianYear, hijriMonth);
+  int hijriMonth, [
+  int adjustment = 0,
+]) {
+  return HolidayCalculator.findHijriMonthRanges(
+    ethiopianYear,
+    hijriMonth,
+    adjustment,
+  );
 }

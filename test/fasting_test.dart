@@ -114,7 +114,7 @@ void main() {
       );
     });
 
-    test('info for Filseta fixed Nehase 1-14', () {
+    test('info for Filseta fixed Nehase 1-15', () {
       final info = getFastingInfo(FastingKeys.filseta, year, {
         'lang': 'amharic',
       });
@@ -127,7 +127,7 @@ void main() {
       );
       expect(
         info['period']['end'],
-        equals({'year': 2016, 'month': 12, 'day': 14}),
+        equals({'year': 2016, 'month': 12, 'day': 15}),
       );
     });
   });
