@@ -112,5 +112,21 @@ void main() {
         expect(toArabic(toGeez(n)), n);
       }
     });
+
+    test('treats ፼ as a multiplier for numbers of 10^8 and above', () {
+      expect(toArabic('፼፼'), 100000000);
+      expect(toArabic(toGeez(123456789)), 123456789);
+      expect(toArabic(toGeez(1000000000000)), 1000000000000);
+    });
+
+    test('round-trips toGeez for 1..20000 and large values', () {
+      final nums = [
+        for (var i = 1; i <= 20000; i++) i,
+        99999, 100000, 1000000, 99999999, 100000000, 100000001, 987654321,
+      ];
+      for (final n in nums) {
+        expect(toArabic(toGeez(n)), n, reason: '$n');
+      }
+    });
   });
 }

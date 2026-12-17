@@ -25,11 +25,12 @@ class FastingCalculator {
     switch (fastKey) {
       case FastingKeys.abiyTsome:
         final start = bh['movableFeasts']['abiyTsome']?['ethiopian'];
-        final end = bh['movableFeasts']['siklet']?['ethiopian'];
-        if (start != null && end != null) {
+        final fasika = bh['movableFeasts']['fasika']?['ethiopian'];
+        if (start != null && fasika != null) {
+          // The 55-day Lent runs through the Saturday before Fasika.
           return {
             'start': Map<String, int>.from(start),
-            'end': Map<String, int>.from(end),
+            'end': DayArithmetic.addDays(Map<String, dynamic>.from(fasika), -1),
           };
         }
         return null;
