@@ -52,4 +52,61 @@ void main() {
       });
     }
   });
+  group('Kenat.distanceToHoliday() for holidays that only existed in some years',
+      () {
+    // Tahsas 8, 2019 E.C. (17 December 2026). Downfall of the Derg was last a
+    // holiday on Ginbot 20, 2016 (28 May 2024).
+    const today = {'year': 2019, 'month': 4, 'day': 8};
+
+    test('past finds the last occurrence beyond the neighbouring years', () {
+      final result = Kenat.distanceToHoliday('dergDownfall', {
+        'direction': 'past',
+        'units': ['days'],
+        'today': today,
+      }) as Map<String, dynamic>;
+      expect(result['totalDays'], 933);
+    });
+
+    test('auto uses the only occurrence that exists', () {
+      final result = Kenat.distanceToHoliday('dergDownfall', {
+        'direction': 'auto',
+        'units': ['days'],
+        'today': today,
+      }) as Map<String, dynamic>;
+      expect(result['totalDays'], 933);
+    });
+
+    test('future throws KenatError when there is no upcoming occurrence', () {
+      for (final direction in ['future', 'next']) {
+        expect(
+          () => Kenat.distanceToHoliday('dergDownfall', {
+            'direction': direction,
+            'today': today,
+          }),
+          throwsA(isA<KenatError>().having(
+            (e) => e.message,
+            'message',
+            contains('No upcoming occurrence'),
+          )),
+        );
+      }
+    });
+
+    test('an unknown key throws UnknownHolidayError', () {
+      expect(
+        () => Kenat.distanceToHoliday('notAHoliday', {'today': today}),
+        throwsA(isA<UnknownHolidayError>()),
+      );
+    });
+
+    test('normal holidays are unchanged with a fixed today', () {
+      // Genna 2019 is Tahsas 29 (7 January 2027), 21 days after Tahsas 8.
+      final result = Kenat.distanceToHoliday('gena', {
+        'direction': 'future',
+        'units': ['days'],
+        'today': today,
+      }) as Map<String, dynamic>;
+      expect(result['totalDays'], 21);
+    });
+  });
 }

@@ -6,6 +6,7 @@
 * The weekly Wednesday/Friday fast (`isTsomeDihnetFastDay`) is no longer kept on Genna or Timket. Added `FastingKeys.gahad`: when Timket falls on a Wednesday or Friday, its eve (Tir 10) is a fast day.
 * The Tsome Nebiyat description now says the fast ends on the eve of Genna (Tahsas 28, or Tahsas 27 in the year after a leap year).
 * `toEC` is no longer limited to 1900-2100: it accepts any valid Gregorian date from the start of the Ethiopian era onward (e.g. `toEC(1800, 1, 1)` is Tahsas 24, 1792). Invalid dates and dates before the era still throw `InvalidGregorianDateError`.
+* Fixed `Kenat.distanceToHoliday()` crashing with a `StateError` for holidays with no occurrence near today (e.g. `dergDownfall`). It now searches up to 200 years away, `direction: 'auto'` picks the closer occurrence that exists, and it throws `KenatError` when there is none (`UnknownHolidayError` for an unknown key). A new `today` option sets the reference date.
 * Added `test/fixtures/reference-data.json`, expected values shared by every Kenat port, and a test that checks this port against it.
 
 ## 2.0.5
