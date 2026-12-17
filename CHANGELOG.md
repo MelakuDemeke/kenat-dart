@@ -1,3 +1,8 @@
+## 2.0.5
+
+* Fixed the Great Lent (Abiy Tsome) fasting period ending on Siklet (Good Friday), which made it 54 days. It now runs through the Saturday before Fasika, the full 55 days (e.g. 2016 E.C.: Megabit 2 to Miazia 26).
+* Fixed `toArabic` adding ፼ groups instead of multiplying them, so `toArabic('፼፼')` returned 20000 instead of 100000000 and large numbers did not round-trip through `toGeez`.
+
 ## 2.0.4
 
 * Fixed `Kenat.distanceToHoliday()` with `direction: 'past'` measuring to the holiday a year too early, which also made `direction: 'auto'` pick the next occurrence when the last one was closer. It now uses the most recent occurrence (e.g. four days after Enkutatash, `past` returns 4 days instead of 369).
