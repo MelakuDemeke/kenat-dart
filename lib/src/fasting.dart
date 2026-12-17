@@ -53,7 +53,10 @@ class FastingCalculator {
 
       case FastingKeys.tsomeNebiyat:
         final start = {'year': ethiopianYear, 'month': 3, 'day': 15};
-        final end = {'year': ethiopianYear, 'month': 4, 'day': 28};
+        // Ends on the eve of Genna, which falls on Tahsas 28 (not 29) in the
+        // year after a leap year, so the fast then ends on Tahsas 27.
+        final endDay = isEthiopianLeapYear(ethiopianYear - 1) ? 27 : 28;
+        final end = {'year': ethiopianYear, 'month': 4, 'day': endDay};
         return {'start': start, 'end': end};
 
       case FastingKeys.filseta:

@@ -30,7 +30,8 @@ void main() {
         final period = getFastingPeriod(FastingKeys.tsomeNebiyat, year);
         expect(period, isNotNull);
         expect(period!['start'], equals({'year': 2016, 'month': 3, 'day': 15}));
-        expect(period['end'], equals({'year': 2016, 'month': 4, 'day': 28}));
+        // 2016 follows a leap year, so Genna is on Tahsas 28 and the fast ends Tahsas 27.
+        expect(period['end'], equals({'year': 2016, 'month': 4, 'day': 27}));
       });
     });
 
@@ -222,5 +223,21 @@ void main() {
             DateTime.saturday);
       });
     }
+  });
+
+  group('Tsome Nebiyat ends on the eve of Genna', () {
+    for (final year in [1893, 1950, 2000, 2015, 2016, 2017, 2018, 2019, 2020, 2050, 2091]) {
+      test('ends the day before Genna in $year', () {
+        final period = getFastingPeriod(FastingKeys.tsomeNebiyat, year)!;
+        final genna = Map<String, dynamic>.from(getHoliday('gena', year)!['ethiopian']);
+        expect(period['start'], equals({'year': year, 'month': 3, 'day': 15}));
+        expect(addDays(period['end']!, 1), equals(genna));
+      });
+    }
+
+    test('ends on Tahsas 28 in an ordinary year', () {
+      final period = getFastingPeriod(FastingKeys.tsomeNebiyat, 2017)!;
+      expect(period['end'], equals({'year': 2017, 'month': 4, 'day': 28}));
+    });
   });
 }
