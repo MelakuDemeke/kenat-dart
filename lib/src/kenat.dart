@@ -804,29 +804,55 @@ class Kenat {
   ///
   /// [holidayKey] - A holiday key (e.g. 'fasika', 'meskel').
   /// [options] supports everything [distanceTo] does, plus `direction`
-  ///   ('auto' (default), 'future', or 'past').
+  ///   ('auto' (default), 'future', or 'past') and `today` (the reference
+  ///   date instead of the current date: anything [distanceTo] accepts).
+  ///
+  /// Holidays that only existed in some years (e.g. `dergDownfall`,
+  /// 1984-2016) are searched up to 200 years away. Throws
+  /// [UnknownHolidayError] for an unknown key, and [KenatError] when there is
+  /// no occurrence in the requested direction.
   static dynamic distanceToHoliday(
     String holidayKey, [
     Map<String, dynamic>? options,
   ]) {
     options ??= {};
-    final today = Kenat.now();
+    if (Holidays.getHolidayInfo(holidayKey) == null) {
+      throw UnknownHolidayError(holidayKey);
+    }
+    final today = options['today'] != null
+        ? _coerceToKenat(options['today'])
+        : Kenat.now();
     final next = _getHolidayOccurrence(holidayKey, today.getEthiopian(), 'next');
     final prev = _getHolidayOccurrence(holidayKey, today.getEthiopian(), 'prev');
     final direction = options['direction'] ?? 'auto';
 
-    Kenat target = next;
-    if (direction == 'past') target = prev;
-    if (direction == 'auto') {
-      final dNext = DayArithmetic.diffInDays(
-        next.getEthiopian(),
+    Kenat? target;
+    if (direction == 'past') {
+      target = prev;
+    } else if (direction == 'auto') {
+      // Whichever existing occurrence is closer (next wins a tie).
+      int dist(Kenat k) => DayArithmetic.diffInDays(
+        k.getEthiopian(),
         today.getEthiopian(),
       ).abs();
-      final dPrev = DayArithmetic.diffInDays(
-        prev.getEthiopian(),
-        today.getEthiopian(),
-      ).abs();
-      target = dNext <= dPrev ? next : prev;
+      if (next != null && prev != null) {
+        target = dist(next) <= dist(prev) ? next : prev;
+      } else {
+        target = next ?? prev;
+      }
+    } else {
+      target = next;
+    }
+
+    if (target == null) {
+      final when = direction == 'past'
+          ? 'past '
+          : direction == 'auto'
+          ? ''
+          : 'upcoming ';
+      throw KenatError(
+        "No ${when}occurrence of holiday '$holidayKey' within 200 years of today.",
+      );
     }
 
     return today.distanceTo(target, options);
@@ -881,40 +907,41 @@ class Kenat {
     throw UnrecognizedInputError(input);
   }
 
-  static Kenat _getHolidayOccurrence(
+  /// Nearest occurrence of a holiday on or after (`which == 'next'`) or on or
+  /// before (`which == 'prev'`) [refEth], or null if there is none.
+  ///
+  /// Looks at the reference year and the years either side first, then
+  /// further out (up to 200 years), so holidays that only existed in some
+  /// years (e.g. `dergDownfall`, 1984-2016) are still found.
+  static Kenat? _getHolidayOccurrence(
     String holidayKey,
     Map<String, dynamic> refEth,
     String which,
   ) {
-    final thisYear = HolidayCalculator.getHoliday(holidayKey, refEth['year']);
-    final prevYear = HolidayCalculator.getHoliday(
-      holidayKey,
-      refEth['year'] - 1,
-    );
-    final nextYear = HolidayCalculator.getHoliday(
-      holidayKey,
-      refEth['year'] + 1,
-    );
-    final candidates = [thisYear, prevYear, nextYear]
-        .where((h) => h != null)
-        .map((h) => Kenat(h!['ethiopian']))
-        .toList();
+    final int refYear = refEth['year'];
     final ref = Kenat(refEth);
-
     int dist(Kenat k) =>
         DayArithmetic.diffInDays(k.getEthiopian(), ref.getEthiopian());
 
-    final sorted = [...candidates]..sort((a, b) => dist(a) - dist(b));
-
-    if (which == 'prev') {
-      final past = candidates.where((c) => dist(c) <= 0).toList()
-        ..sort((a, b) => dist(a).abs() - dist(b).abs());
-      return past.isNotEmpty ? past.first : sorted.first;
+    final step = which == 'next' ? 1 : -1;
+    for (var offset = 0; offset <= 200; offset++) {
+      final years = offset == 0
+          ? [refYear - 1, refYear, refYear + 1]
+          : [refYear + step * (offset + 1)];
+      final matches = <Kenat>[];
+      for (final year in years) {
+        final holiday = HolidayCalculator.getHoliday(holidayKey, year);
+        if (holiday == null) continue;
+        final candidate = Kenat(holiday['ethiopian']);
+        final d = dist(candidate);
+        if (which == 'prev' ? d <= 0 : d >= 0) matches.add(candidate);
+      }
+      if (matches.isNotEmpty) {
+        matches.sort((a, b) => dist(a).abs() - dist(b).abs());
+        return matches.first;
+      }
     }
-
-    final future = candidates.where((c) => dist(c) >= 0).toList()
-      ..sort((a, b) => dist(a).abs() - dist(b).abs());
-    return future.isNotEmpty ? future.first : sorted.first;
+    return null;
   }
 
   /// Checks if the current date is today

@@ -3,6 +3,7 @@ import 'package:test/test.dart';
 import 'package:kenat/src/holidays.dart';
 import 'package:kenat/src/conversions.dart';
 import 'package:kenat/src/bahire_hasab.dart';
+import 'package:kenat/src/constants.dart';
 import 'package:kenat/src/errors/error_handler.dart';
 
 void main() {
@@ -142,21 +143,28 @@ void main() {
 
     group('Movable Muslim Holidays', () {
       test('should return correct date for Moulid in 2016', () {
+        // Observed in Ethiopia on 27 September 2023 (confirmed date).
         final holiday = getHoliday('moulid', 2016);
         expect(holiday, isNotNull);
         expect(holiday!['ethiopian'], {'year': 2016, 'month': 1, 'day': 16});
+        expect(holiday['tags'], isNot(contains(HolidayTags.estimated)));
       });
 
       test('should return correct date for Eid al-Fitr in 2016', () {
+        // Observed in Ethiopia on 10 April 2024.
         final holiday = getHoliday('eidFitr', 2016);
         expect(holiday, isNotNull);
         expect(holiday!['ethiopian'], {'year': 2016, 'month': 8, 'day': 2});
+        expect(holiday['tags'], isNot(contains(HolidayTags.estimated)));
       });
 
       test('should return correct date for Eid al-Adha in 2016', () {
+        // Observed in Ethiopia on 16 June 2024 (the tabular calculation gives
+        // a day later).
         final holiday = getHoliday('eidAdha', 2016);
         expect(holiday, isNotNull);
-        expect(holiday!['ethiopian'], {'year': 2016, 'month': 10, 'day': 10});
+        expect(holiday!['ethiopian'], {'year': 2016, 'month': 10, 'day': 9});
+        expect(holiday['tags'], isNot(contains(HolidayTags.estimated)));
       });
     });
 
@@ -189,6 +197,25 @@ void main() {
             getHolidaysInMonth(2016, 4).firstWhere((h) => h['key'] == 'gena');
         expect(genna['ethiopian']['day'], 28);
       });
+    });
+  });
+
+  group('public holiday tags', () {
+    // Proclamation No. 1334/2024: 12 public holidays (days off); Martyrs' Day and Nations, Nationalities and Peoples' Day are memorial days only.
+    test('the public filter returns exactly the 12 legal days off', () {
+      final keys = getHolidaysForYear(2018, {'filter': 'public'})
+          .map((h) => h['key'] as String)
+          .toList()
+        ..sort();
+      expect(keys, equals(['enkutatash', 'meskel', 'gena', 'timket', 'adwa', 'labour', 'patriots', 'siklet', 'fasika', 'eidFitr', 'eidAdha', 'moulid']..sort()));
+    });
+
+    test('memorial days are not public', () {
+      final keys = getHolidaysForYear(2018, {'filter': 'memorial'})
+          .map((h) => h['key'] as String)
+          .toList()
+        ..sort();
+      expect(keys, equals(['beherbehereseb', 'martyrsDay']));
     });
   });
 }

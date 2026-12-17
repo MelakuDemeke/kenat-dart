@@ -4,6 +4,7 @@
 /// - Date conversions between Ethiopian and Gregorian calendars
 /// - Holiday calculations (fixed and movable)
 /// - Fasting period calculations
+/// - Hijri (Umm al-Qura) calendar and Islamic observances (Muslim mode)
 /// - Bahire Hasab calculations
 /// - Date formatting in various styles
 /// - Calendar grid generation
@@ -48,6 +49,8 @@ export 'src/day_arithmetic.dart';
 export 'src/bahire_hasab.dart';
 export 'src/holidays.dart';
 export 'src/fasting.dart';
+export 'src/hijri.dart';
+export 'src/observances.dart';
 export 'src/saints.dart' show OrthodoxSaints;
 
 // Formatting and display

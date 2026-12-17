@@ -3,6 +3,7 @@
 library;
 
 import 'errors/error_handler.dart';
+import 'hijri.dart';
 import 'utils.dart';
 
 /// Ethiopian to Gregorian and Gregorian to Ethiopian date conversion functions
@@ -85,7 +86,8 @@ class Conversions {
   ///
   /// Returns a map with year, month, and day keys.
   /// Throws [InvalidInputTypeError] If any input is not a number.
-  /// Throws [InvalidGregorianDateError] If the input date is invalid or out of supported range.
+  /// Throws [InvalidGregorianDateError] If the input date is invalid or falls
+  /// before the start of the Ethiopian era.
   static Map<String, int> toEC(int gYear, int gMonth, int gDay) {
     // 1. Validate input types first
     _validateNumericInputs('toEC', {
@@ -94,7 +96,9 @@ class Conversions {
       'gDay': gDay,
     });
 
-    // 2. Validate date range and validity
+    // 2. Validate the date. Any valid Gregorian date works: the Ethiopian
+    //    calendar is counted from a fixed anchor, so there is no 1900-2100
+    //    limit. Dates before the Ethiopian era (year 1) are rejected below.
     bool isValidDate(int y, int m, int d) {
       try {
         final date = DateTime.utc(y, m, d);
@@ -104,17 +108,7 @@ class Conversions {
       }
     }
 
-    try {
-      final inputDate = DateTime.utc(gYear, gMonth, gDay);
-      final minDate = DateTime.utc(1900, 1, 1);
-      final maxDate = DateTime.utc(2100, 12, 31);
-
-      if (!isValidDate(gYear, gMonth, gDay) ||
-          inputDate.isBefore(minDate) ||
-          inputDate.isAfter(maxDate)) {
-        throw InvalidGregorianDateError(gYear, gMonth, gDay);
-      }
-    } catch (e) {
+    if (!isValidDate(gYear, gMonth, gDay)) {
       throw InvalidGregorianDateError(gYear, gMonth, gDay);
     }
 
@@ -149,6 +143,11 @@ class Conversions {
     final month = remainingMonths + 1;
     final day = remainingDays + 1;
 
+    if (ethYear < 1) {
+      // Before the start of the Ethiopian era.
+      throw InvalidGregorianDateError(gYear, gMonth, gDay);
+    }
+
     return {'year': ethYear, 'month': month, 'day': day};
   }
 
@@ -180,123 +179,53 @@ class Conversions {
 
 /// Islamic/Hijri calendar conversion functions
 ///
-/// NOTE: kenat (TS) computes Hijri conversions via ICU (`Intl.DateTimeFormat`
-/// with the `islamic` calendar), while this Dart port uses a pure tabular/
-/// arithmetical Islamic calendar algorithm (no ICU equivalent readily
-/// available in Dart). The two approaches can disagree by a day at some
-/// month boundaries. This is an accepted, known limitation - not something
-/// fixed in this pass.
+/// These older helpers are kept for compatibility. They now use the Umm
+/// al-Qura calendar from [Hijri] (tabular Islamic calendar outside
+/// 1343-1500 AH), the same table every Kenat port uses. For new code prefer
+/// [Hijri], [toHijri], [fromHijri], [gregorianToHijriDate] and
+/// [hijriToGregorianDate].
 class IslamicConversions {
-  /// Get Hijri year from a Gregorian date
-  /// Note: This is a simplified implementation. For production use, consider using a dedicated Islamic calendar library.
-  ///
-  /// [date] - The Gregorian date
-  /// Returns the approximate Hijri year
-  // Cache used by hijriToGregorian to avoid repeated scanning
-  static final Map<String, DateTime?> _hijriToGregorianCache = {};
-
+  /// Hijri year of a Gregorian date.
   static int getHijriYear(DateTime date) {
-    final islamic = _gregorianToIslamic(date);
-    return islamic['year']!;
+    return Hijri.gregorianToHijri(date)['year']!;
   }
 
-  /// Converts a Hijri date to the corresponding Gregorian date within a given Gregorian year.
-  /// Note: This is a simplified implementation and may not be accurate for all dates.
+  /// Converts a Hijri date to the corresponding Gregorian date within a given
+  /// Gregorian year.
   ///
   /// [hYear] - Hijri year (e.g., 1445)
   /// [hMonth] - Hijri month (1–12)
   /// [hDay] - Hijri day (1–30)
-  /// [gregorianYear] - Target Gregorian year to restrict the search range
+  /// [gregorianYear] - The Gregorian year the date must fall in
   ///
-  /// Returns Gregorian DateTime object or null if not found
+  /// Returns the Gregorian date (UTC), or null if the Hijri date is invalid
+  /// or does not fall in [gregorianYear].
   static DateTime? hijriToGregorian(
     int hYear,
     int hMonth,
     int hDay,
     int gregorianYear,
   ) {
-    // Use a tabular Islamic (arithmetical) conversion to compute Julian Day then convert to Gregorian.
-    // This is much more accurate than the previous stub and suitable for finding Hijri month ranges.
-
-    // Use a cache key like JS: `${hYear}-${hMonth}-${hDay}-${gregorianYear}`
-    final cacheKey = '$hYear-$hMonth-$hDay-$gregorianYear';
-    if (_hijriToGregorianCache.containsKey(cacheKey)) {
-      return _hijriToGregorianCache[cacheKey];
+    final DateTime date;
+    try {
+      date = Hijri.hijriToGregorian(hYear, hMonth, hDay);
+    } on KenatError {
+      return null;
     }
-
-    // Start from Jan 1 of gregorianYear - 1 and scan up to 730 days (2 years)
-    final start = DateTime.utc(gregorianYear - 1, 1, 1);
-    for (int offset = 0; offset <= 730; offset++) {
-      final test = start.add(Duration(days: offset));
-      final islamic = _gregorianToIslamic(test);
-      if (islamic['year'] == hYear &&
-          islamic['month'] == hMonth &&
-          islamic['day'] == hDay &&
-          test.year == gregorianYear) {
-        _hijriToGregorianCache[cacheKey] = test;
-        return test;
-      }
-    }
-
-    _hijriToGregorianCache[cacheKey] = null;
-    return null;
+    return date.year == gregorianYear ? date : null;
   }
 
-  // Convert a Gregorian DateTime to Islamic date parts using arithmetic algorithm
-  // Returns {'year': y, 'month': m, 'day': d}
-  static Map<String, int> _gregorianToIslamic(DateTime date) {
-    // Convert Gregorian date to Julian Day number
-    int jd = _jdFromGregorian(date.year, date.month, date.day);
-
-    // Algorithm to convert JD to Islamic date
-    int l = jd - 1948440 + 10632;
-    int n = ((l - 1) / 10631).floor();
-    l = l - 10631 * n + 354;
-    int j =
-        ((10985 - l) / 5316).floor() * ((50 * l) / 17719).floor() +
-        (l / 5670).floor() * ((43 * l) / 15238).floor();
-    l =
-        l -
-        ((30 - j) / 15).floor() * ((17719 * j) / 50).floor() -
-        (j / 16).floor() * ((15238 * j) / 43).floor() +
-        29;
-    int m = (24 * l / 709).floor();
-    int d = l - (709 * m / 24).floor();
-    int y = 30 * n + j - 30;
-    return {'year': y, 'month': m, 'day': d};
-  }
-
-  static int _jdFromGregorian(int year, int month, int day) {
-    final a = ((14 - month) / 12).floor();
-    final y = year + 4800 - a;
-    final m = month + 12 * a - 3;
-    final jd =
-        day +
-        ((153 * m + 2) / 5).floor() +
-        365 * y +
-        (y / 4).floor() -
-        (y / 100).floor() +
-        (y / 400).floor() -
-        32045;
-    return jd;
-  }
-
-  /// Converts a Gregorian date to Hijri date using the same tabular
-  /// (arithmetical) Islamic calendar algorithm used by [getHijriYear] and
-  /// [hijriToGregorian]. Note: this does not exist in the TS reference
-  /// implementation (which relies on ICU via `Intl.DateTimeFormat`), so
-  /// results may disagree by a day at some month boundaries versus TS. This
-  /// is an accepted known limitation of the pure-Dart tabular algorithm.
+  /// Converts a Gregorian date to a Hijri date.
   ///
   /// [gregorianDate] - The Gregorian date to convert
   ///
-  /// Returns a map with hijriYear, hijriMonth, and hijriDay
+  /// Returns a map with hijriYear, hijriMonth, and hijriDay.
   static Map<String, int> gregorianToHijri(DateTime gregorianDate) {
-    final islamic = _gregorianToIslamic(gregorianDate);
+    final h = Hijri.gregorianToHijri(gregorianDate);
     return {
-      'hijriYear': islamic['year']!,
-      'hijriMonth': islamic['month']!,
-      'hijriDay': islamic['day']!,
+      'hijriYear': h['year']!,
+      'hijriMonth': h['month']!,
+      'hijriDay': h['day']!,
     };
   }
 }

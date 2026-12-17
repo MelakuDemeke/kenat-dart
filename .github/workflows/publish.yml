@@ -1,0 +1,16 @@
+name: Publish to pub.dev
+
+# Publishes when a version tag (e.g. v2.1.0) is pushed, using pub.dev automated
+# publishing (no stored credentials). One-time setup on pub.dev:
+#   kenat > Admin > Automated publishing > Enable publishing from GitHub Actions
+#   repository: MelakuDemeke/kenat-dart, tag pattern: v{{version}}
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+jobs:
+  publish:
+    permissions:
+      id-token: write # required for pub.dev automated publishing
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1

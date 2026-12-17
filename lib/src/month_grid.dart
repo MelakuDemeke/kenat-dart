@@ -9,6 +9,8 @@ import 'constants.dart';
 import 'utils.dart';
 import 'errors/error_handler.dart';
 import 'saints.dart';
+import 'hijri.dart';
+import 'observances.dart';
 
 /// MonthGrid class for generating calendar grids
 class MonthGrid {
@@ -20,6 +22,13 @@ class MonthGrid {
   late List<String>? holidayFilter;
   late String? mode;
   late bool showAllSaints;
+
+  /// Show the Hijri date next to each day. On by default in 'muslim' mode.
+  late bool showHijri;
+
+  /// Shift the Hijri calendar by -2..2 days to match local moon sighting (see
+  /// [Hijri]). Also moves calculated (estimated) Islamic holidays.
+  late int hijriAdjustment;
 
   /// Constructor for MonthGrid
   ///
@@ -43,6 +52,8 @@ class MonthGrid {
     holidayFilter = config['holidayFilter'];
     mode = config['mode'];
     showAllSaints = config['showAllSaints'] ?? false;
+    showHijri = config['showHijri'] ?? (mode == 'muslim');
+    hijriAdjustment = config['hijriAdjustment'] ?? 0;
   }
 
   /// Validates the configuration parameters
@@ -79,6 +90,19 @@ class MonthGrid {
         );
       }
     }
+    final adjustment = config['hijriAdjustment'];
+    if (adjustment != null &&
+        (adjustment is! int || adjustment < -2 || adjustment > 2)) {
+      throw InvalidGridConfigError(
+        'Invalid hijriAdjustment: $adjustment. Must be an integer from -2 to 2.',
+      );
+    }
+    final showHijri = config['showHijri'];
+    if (showHijri != null && showHijri is! bool) {
+      throw InvalidGridConfigError(
+        'Invalid showHijri: $showHijri. Must be a boolean.',
+      );
+    }
   }
 
   /// Creates a new MonthGrid instance and generates the grid
@@ -92,7 +116,8 @@ class MonthGrid {
     final rawDays = _getRawDays();
     final holidays = _getFilteredHolidays();
     final saints = _getSaintsMap();
-    final paddedDays = _mergeDays(rawDays, holidays, saints);
+    final hijriMonths = <Map<String, dynamic>>[];
+    final paddedDays = _mergeDays(rawDays, holidays, saints, hijriMonths);
     final headers = _getWeekdayHeaders();
     final monthName = _getLocalizedMonthName();
     final yearLabel = _getLocalizedYear();
@@ -103,6 +128,8 @@ class MonthGrid {
       'year': yearLabel,
       'month': month,
       'monthName': monthName,
+      // The Hijri months this Ethiopian month spans, e.g. Ramadan and Shawwal.
+      if (showHijri) 'hijriMonths': hijriMonths,
       'up': () => up().generate(),
       'down': () => down().generate(),
     };
@@ -133,10 +160,56 @@ class MonthGrid {
     if (mode == 'muslim') filter = [HolidayTags.muslim];
     if (mode == 'public') filter = [HolidayTags.public];
 
-    return HolidayCalculator.getHolidaysInMonth(year, month, {
-      'lang': weekdayLang,
-      'filter': filter,
-    });
+    if (hijriAdjustment == 0) {
+      return HolidayCalculator.getHolidaysInMonth(year, month, {
+        'lang': weekdayLang,
+        'filter': filter,
+      });
+    }
+
+    // With a Hijri adjustment, calculated Islamic holidays move by that many
+    // days, so they can cross into this month from the months either side.
+    final result = <Map<String, dynamic>>[];
+    final neighbours = [
+      month > 1 ? [year, month - 1] : [year - 1, 13],
+      [year, month],
+      month < 13 ? [year, month + 1] : [year + 1, 1],
+    ];
+    for (final ym in neighbours) {
+      final holidays = HolidayCalculator.getHolidaysInMonth(ym[0], ym[1], {
+        'lang': weekdayLang,
+        'filter': filter,
+      });
+      for (var h in holidays) {
+        final estimated = (h['tags'] as List? ?? const []).contains(
+          HolidayTags.estimated,
+        );
+        if (estimated) {
+          final g = h['gregorian'] as Map;
+          final moved = DateTime.utc(
+            g['year'] as int,
+            g['month'] as int,
+            (g['day'] as int) - hijriAdjustment,
+          );
+          h = {
+            ...h,
+            'gregorian': {
+              'year': moved.year,
+              'month': moved.month,
+              'day': moved.day,
+            },
+            'ethiopian': Conversions.toEC(moved.year, moved.month, moved.day),
+          };
+        }
+        if (h['ethiopian']['year'] == year &&
+            h['ethiopian']['month'] == month) {
+          result.add(h);
+        } else if (ym[0] == year && ym[1] == month && !estimated) {
+          result.add(h);
+        }
+      }
+    }
+    return result;
   }
 
   /// Gets saints map for the month
@@ -149,8 +222,9 @@ class MonthGrid {
   List<Map<String, dynamic>?> _mergeDays(
     List<Map<String, dynamic>> rawDays,
     List<Map<String, dynamic>> holidaysList,
-    Map<int, List<Map<String, dynamic>>> saintsMap,
-  ) {
+    Map<int, List<Map<String, dynamic>>> saintsMap, [
+    List<Map<String, dynamic>>? hijriMonths,
+  ]) {
     final today = DateTime.now();
     final todayEthiopian = Conversions.toEC(today.year, today.month, today.day);
 
@@ -168,6 +242,16 @@ class MonthGrid {
       holidayMap.putIfAbsent(key, () => []).add(h);
     }
 
+    final observanceMap = <int, List<Map<String, dynamic>>>{};
+    if (mode == 'muslim') {
+      for (final o in IslamicObservances.getIslamicObservances(year, month, {
+        'lang': weekdayLang,
+        'hijriAdjustment': hijriAdjustment,
+      })) {
+        observanceMap.putIfAbsent(o['ethiopian']['day'], () => []).add(o);
+      }
+    }
+
     final mapped = rawDays.map((day) {
       final eth = day['ethiopian'];
       final greg = day['gregorian'];
@@ -179,6 +263,10 @@ class MonthGrid {
         holidays = [...holidays, ...(saintsMap[eth['day']] ?? [])];
       }
 
+      if (mode == 'muslim') {
+        holidays = [...holidays, ...(observanceMap[eth['day']] ?? [])];
+      }
+
       if (mode == 'muslim' && weekday == 5) {
         final j = Holidays.jummah;
         holidays.add({
@@ -187,6 +275,27 @@ class MonthGrid {
           'description': j.description[weekdayLang] ?? j.description['english'],
           'tags': [HolidayTags.religious, HolidayTags.muslim],
         });
+      }
+
+      Map<String, dynamic>? hijri;
+      if (showHijri) {
+        hijri = <String, dynamic>{
+          ...Hijri.gregorianToHijri(
+            DateTime.utc(greg['year']!, greg['month']!, greg['day']!),
+            hijriAdjustment,
+          ),
+        };
+        hijri['monthName'] = Hijri.monthName(hijri['month'], weekdayLang);
+        if (hijriMonths != null &&
+            (hijriMonths.isEmpty ||
+                hijriMonths.last['year'] != hijri['year'] ||
+                hijriMonths.last['month'] != hijri['month'])) {
+          hijriMonths.add({
+            'year': hijri['year'],
+            'month': hijri['month'],
+            'monthName': hijri['monthName'],
+          });
+        }
       }
 
       return {
@@ -203,6 +312,7 @@ class MonthGrid {
             eth['month'] == todayEthiopian['month'] &&
             eth['day'] == todayEthiopian['day'],
         'holidays': holidays,
+        if (hijri != null) 'hijri': hijri,
       };
     }).toList();
 

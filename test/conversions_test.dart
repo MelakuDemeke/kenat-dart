@@ -177,9 +177,17 @@ void main() {
       expect(result, equals({'year': 1992, 'month': 4, 'day': 22}));
     });
 
-    test('Gregorian to Ethiopian: Out of range year throws error', () {
-      expect(() => toEC(1800, 1, 1), throwsA(isA<InvalidGregorianDateError>()));
-      expect(() => toEC(2200, 1, 1), throwsA(isA<InvalidGregorianDateError>()));
+    test('Gregorian to Ethiopian: years outside 1900-2100 are supported', () {
+      // Battle of Adwa: 1 March 1896 = Yekatit 23, 1888.
+      expect(toEC(1896, 3, 1), equals({'year': 1888, 'month': 6, 'day': 23}));
+      expect(toEC(1800, 1, 1), equals({'year': 1792, 'month': 4, 'day': 24}));
+      expect(toGC(1792, 4, 24), equals({'year': 1800, 'month': 1, 'day': 1}));
+      expect(toEC(2200, 1, 1)['year'], equals(2192));
+    });
+
+    test('Gregorian to Ethiopian: invalid or pre-era dates throw error', () {
+      expect(() => toEC(2024, 2, 30), throwsA(isA<InvalidGregorianDateError>()));
+      expect(() => toEC(1, 1, 1), throwsA(isA<InvalidGregorianDateError>()));
     });
 
     test(
