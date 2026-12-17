@@ -1,4 +1,4 @@
-## Unreleased
+## 2.1.0
 
 * Islamic holidays (Eid al-Fitr, Eid al-Adha, Moulid) now use the dates Ethiopia actually observed for 2018-2025 (new `ConfirmedIslamicHolidays` table) instead of the tabular calculation, which could be a day off (e.g. Eid al-Adha 2016 E.C. is Sene 9 / June 16, 2024, not Sene 10). Dates in other years are still calculated and carry the new `HolidayTags.estimated` tag. This applies to `getHoliday`, `getHolidaysInMonth`, `getHolidaysForYear`, `isHoliday` and `distanceToHoliday`.
 * Ramadan (`FastingKeys.ramadan`) now ends the day before the observed Eid al-Fitr when that date is known (2016 E.C.: Megabit 2 to Miazia 1).
