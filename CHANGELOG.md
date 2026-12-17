@@ -1,3 +1,7 @@
+## 2.0.4
+
+* Fixed `Kenat.distanceToHoliday()` with `direction: 'past'` measuring to the holiday a year too early, which also made `direction: 'auto'` pick the next occurrence when the last one was closer. It now uses the most recent occurrence (e.g. four days after Enkutatash, `past` returns 4 days instead of 369).
+
 ## 2.0.3
 
 * Fixed Genna (Ethiopian Christmas) being a day late in the year after an Ethiopian leap year. Genna is always on January 7, so in those years it falls on Tahsas 28, not Tahsas 29 (e.g. 2016 E.C.: January 7, 2024).
